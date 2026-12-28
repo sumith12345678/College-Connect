@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">Roles &amp; Permissions</h1>
+    <p class="text-muted small mb-0">Configure Django group permissions assigned to each of the 6 system roles.</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="cc-card overflow-hidden">
+      <div class="card-header">System Roles</div>
+      <div class="list-group list-group-flush">
+        {% for r in role_summaries %}
+          <a
+            href="?role={{ r.id }}"
+            class="list-group-item list-group-item-action p-3 {% if r.id == selected_role %}active{% endif %}"
+          >
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <div class="fw-semibold">{{ r.id }}. {{ r.name }}</div>
+                <small class="{% if r.id == selected_role %}text-white-50{% else %}text-muted{% endif %}">{{ r.platform }}</small>
+              </div>
+              <div class="text-end small">
+                <div class="badge {% if r.id == selected_role %}bg-light text-primary{% else %}bg-primary-subtle text-primary{% endif %}">{{ r.user_count }} users</div>
+                <div class="mt-1 {% if r.id == selected_role %}text-white-50{% else %}text-muted{% endif %}" style="font-size: 0.75rem;">{{ r.perm_count }} perms</div>
+              </div>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="cc-card">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>Permissions for <strong>{{ selected_role_name }}</strong></span>
+        <div class="btn-group btn-group-sm">
+          <button type="button" class="btn btn-outline-secondary" id="btnSelectAllPerms">Select All</button>
+          <button type="button" class="btn btn-outline-secondary" id="btnClearAllPerms">Clear All</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="role" value="{{ selected_role }}">
+
+          <div class="row g-3">
+            {% for model_name, perms in grouped_permissions.items %}
+              <div class="col-md-6">
+                <div class="cc-perm-box">
+                  <div class="fw-semibold small text-dark mb-2">{{ model_name }}</div>
+                  {% for perm in perms %}
+                    <div class="form-check mb-1">
+                      <input
+                        class="form-check-input perm-checkbox"
+                        type="checkbox"
+                        id="perm_{{ perm.pk }}"
+                        name="permissions"
+                        value="{{ perm.pk }}"
+                        {% if perm.pk in assigned_ids %}checked{% endif %}
+                      >
+                      <label class="form-check-label small" for="perm_{{ perm.pk }}">{{ perm.name }}</label>
+                    </div>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+
+          <div class="mt-4 pt-3 border-top d-flex justify-content-end">
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="bi bi-shield-check me-1"></i> Save {{ selected_role_name }} Permissions
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.getElementById("btnSelectAllPerms")?.addEventListener("click", function () {
+    document.querySelectorAll(".perm-checkbox").forEach((cb) => (cb.checked = true));
+  });
+  document.getElementById("btnClearAllPerms")?.addEventListener("click", function () {
+    document.querySelectorAll(".perm-checkbox").forEach((cb) => (cb.checked = false));
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">{{ target_user.display_name }}</h1>
+    <p class="text-muted small mb-0">@{{ target_user.username }} &middot; {{ target_user.get_role_display }}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'admin_user_list' %}" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i> Back</a>
+    <a href="{% url 'admin_user_edit' target_user.pk %}" class="btn btn-primary"><i class="bi bi-pencil me-1"></i> Edit</a>
+    {% if target_user.pk != request.user.pk %}
+      <button
+        type="button"
+        class="btn {% if target_user.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %} js-toggle-active"
+        data-user-id="{{ target_user.pk }}"
+        data-url="{% url 'admin_user_toggle_active' target_user.pk %}"
+      >
+        {% if target_user.is_active %}
+          <i class="bi bi-person-slash"></i><span class="ms-1">Deactivate</span>
+        {% else %}
+          <i class="bi bi-person-check"></i><span class="ms-1">Activate</span>
+        {% endif %}
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline-danger"
+        data-bs-toggle="modal"
+        data-bs-target="#confirmDeleteModal"
+        data-delete-url="{% url 'admin_user_delete' target_user.pk %}"
+        data-delete-title="Delete User"
+        data-delete-body="Permanently delete '{{ target_user.display_name }}' (@{{ target_user.username }})?"
+      >
+        <i class="bi bi-trash me-1"></i> Delete
+      </button>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="cc-card p-4 text-center mb-4">
+      {% if target_user.profile_picture %}
+        <img src="{{ target_user.profile_picture.url }}" alt="{{ target_user.display_name }}" class="cc-avatar cc-avatar-lg mx-auto mb-3 border">
+      {% else %}
+        <div class="cc-avatar cc-avatar-lg mx-auto mb-3">{{ target_user.display_name|slice:":1"|upper }}</div>
+      {% endif %}
+      <h5 class="fw-bold mb-1">{{ target_user.display_name }}</h5>
+      <p class="text-muted small mb-2">@{{ target_user.username }}</p>
+      <div class="d-flex justify-content-center gap-2 mb-3">
+        <span class="badge {{ target_user.role_badge_class }} rounded-pill px-3 py-2">{{ target_user.get_role_display }}</span>
+        {% if target_user.is_active %}
+          <span data-user-status-badge="{{ target_user.pk }}" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2">Active</span>
+        {% else %}
+          <span data-user-status-badge="{{ target_user.pk }}" class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-3 py-2">Inactive</span>
+        {% endif %}
+      </div>
+      <hr>
+      <div class="text-start small">
+        <div class="d-flex justify-content-between py-1"><span class="text-muted">Platform</span><span class="fw-medium">{% if target_user.is_web_role %}Django Web{% else %}Flutter App{% endif %}</span></div>
+        <div class="d-flex justify-content-between py-1"><span class="text-muted">Email</span><span class="fw-medium">{{ target_user.email|default:"—" }}</span></div>
+        <div class="d-flex justify-content-between py-1"><span class="text-muted">Phone</span><span class="fw-medium">{{ target_user.phone|default:"—" }}</span></div>
+        <div class="d-flex justify-content-between py-1"><span class="text-muted">Joined</span><span class="fw-medium">{{ target_user.date_joined|date:"d M Y" }}</span></div>
+        <div class="d-flex justify-content-between py-1"><span class="text-muted">Last Login</span><span class="fw-medium">{{ target_user.last_login|date:"d M Y, H:i"|default:"Never" }}</span></div>
+      </div>
+      {% if target_user.address %}
+        <hr>
+        <div class="text-start small">
+          <div class="text-muted mb-1">Address</div>
+          <div>{{ target_user.address }}</div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    {% if target_user.role == 4 and target_user.student_profile %}
+      <div class="cc-card mb-4">
+        <div class="card-header"><i class="bi bi-backpack me-2 text-success"></i>Student Profile</div>
+        <div class="card-body">
+          <div class="row g-3 small">
+            <div class="col-md-4"><span class="text-muted d-block">Roll Number</span><strong>{{ target_user.student_profile.roll_number }}</strong></div>
+            <div class="col-md-4"><span class="text-muted d-block">Department</span><strong>{{ target_user.student_profile.department }}</strong></div>
+            <div class="col-md-4"><span class="text-muted d-block">Semester</span><strong>Semester {{ target_user.student_profile.semester }}</strong></div>
+            <div class="col-md-4"><span class="text-muted d-block">Batch</span><strong>{{ target_user.student_profile.batch|default:"—" }}</strong></div>
+            <div class="col-md-4"><span class="text-muted d-block">Date of Birth</span><strong>{{ target_user.student_profile.date_of_birth|date:"d M Y"|default:"—" }}</strong></div>
+            <div class="col-md-4"><span class="text-muted d-block">Guardian Phone</span><strong>{{ target_user.student_profile.guardian_phone|default:"—" }}</strong></div>
+          </div>
+          <hr>
+          <form method="post">
+            {% csrf_token %}
+            <label class="form-label fw-semibold small">Linked Parents</label>
+            <select name="parent_ids" class="form-select mb-2" multiple size="4">
+              {% for parent in all_parents %}
+                <option value="{{ parent.pk }}" {% if parent.pk in linked_parent_ids %}selected{% endif %}>
+                  {{ parent.display_name }} ({{ parent.email|default:parent.username }})
+                </option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-link-45deg me-1"></i> Update Linked Parents</button>
+          </form>
+        </div>
+      </div>
+    {% elif target_user.role == 5 and target_user.teacher_profile %}
+      <div class="cc-card mb-4">
+        <div class="card-header"><i class="bi bi-person-video3 me-2 text-info"></i>Teacher Profile</div>
+        <div class="card-body">
+          <div class="row g-3 small">
+            <div class="col-md-4"><span class="text-muted d-block">Employee ID</span><strong>{{ target_user.teacher_profile.employee_id }}</strong></div>
+            <div class="col-md-4"><span class="text-muted d-block">Department</span><strong>{{ target_user.teacher_profile.department }}</strong></div>
+            <div class="col-md-4"><span class="text-muted d-block">Designation</span><strong>{{ target_user.teacher_profile.designation }}</strong></div>
+            <div class="col-md-6"><span class="text-muted d-block">Qualification</span><strong>{{ target_user.teacher_profile.qualification|default:"—" }}</strong></div>
+            <div class="col-md-6"><span class="text-muted d-block">Joining Date</span><strong>{{ target_user.teacher_profile.joining_date|date:"d M Y"|default:"—" }}</strong></div>
+          </div>
+        </div>
+      </div>
+    {% elif target_user.role == 2 and target_user.staff_profile %}
+      <div class="cc-card mb-4">
+        <div class="card-header"><i class="bi bi-person-badge me-2 text-primary"></i>Staff Profile</div>
+        <div class="card-body">
+          <div class="row g-3 small">
+            <div class="col-md-4"><span class="text-muted d-block">Employee ID</span><strong>{{ target_user.staff_profile.employee_id }}</strong></div>
+            <div class="col-md-4"><span class="text-muted d-block">Department</span><strong>{{ target_user.staff_profile.department }}</strong></div>
+            <div class="col-md-4"><span class="text-muted d-block">Designation</span><strong>{{ target_user.staff_profile.designation }}</strong></div>
+            <div class="col-md-4"><span class="text-muted d-block">Joining Date</span><strong>{{ target_user.staff_profile.joining_date|date:"d M Y"|default:"—" }}</strong></div>
+          </div>
+        </div>
+      </div>
+    {% elif target_user.role == 6 %}
+      <div class="cc-card mb-4">
+        <div class="card-header"><i class="bi bi-people-fill me-2 text-secondary"></i>Link Parent to Student(s)</div>
+        <div class="card-body">
+          <p class="small text-muted">Select one or more students linked to <strong>{{ target_user.display_name }}</strong>.</p>
+          <form method="post">
+            {% csrf_token %}
+            <select name="student_ids" class="form-select mb-3" multiple size="6">
+              {% for st in all_students %}
+                <option value="{{ st.pk }}" {% if st.pk in linked_student_ids %}selected{% endif %}>
+                  {{ st.roll_number }} — {{ st.user.display_name }} ({{ st.department }}, Sem {{ st.semester }})
+                </option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">
+              <i class="bi bi-link-45deg me-1"></i> Save Student Links
+            </button>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="cc-card">
+      <div class="card-header"><i class="bi bi-journal-text me-2 text-primary"></i>Recent Activity by User</div>
+      <div class="list-group list-group-flush">
+        {% for log in recent_logs %}
+          <div class="list-group-item px-3 py-2 small">
+            <div class="d-flex justify-content-between">
+              <div><strong>{{ log.action }}</strong> <span class="badge bg-light text-dark border ms-1">{{ log.module }}</span></div>
+              <span class="text-muted">{{ log.created_at|date:"d M Y, H:i" }}</span>
+            </div>
+            <div class="text-muted mt-1">{{ log.description }}</div>
+          </div>
+        {% empty %}
+          <div class="text-center text-muted py-4 small">No activity recorded for this user.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

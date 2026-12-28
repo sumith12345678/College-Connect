@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">Staff Dashboard</h1>
+    <p class="text-muted small mb-0">Manage events, student fees, library books, emails, and maintenance requests.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'staff_message_compose' %}" class="btn btn-outline-primary"><i class="bi bi-envelope-plus me-1"></i> Compose Email</a>
+    <a href="{% url 'staff_event_create' %}" class="btn btn-primary"><i class="bi bi-calendar-plus me-1"></i> New Event</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="cc-stat-card">
+      <div>
+        <div class="cc-stat-label">Fee Collected</div>
+        <div class="cc-stat-value text-success">₹{{ fee_summary.total_collected|floatformat:0 }}</div>
+        <div class="small text-muted">Pending: ₹{{ fee_summary.pending_amount|floatformat:0 }}</div>
+      </div>
+      <div class="cc-stat-icon bg-success-subtle text-success"><i class="bi bi-cash-coin"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="cc-stat-card">
+      <div>
+        <div class="cc-stat-label">Library Books</div>
+        <div class="cc-stat-value">{{ book_count }}</div>
+        <div class="small text-muted">{{ available_books }} available</div>
+      </div>
+      <div class="cc-stat-icon bg-primary-subtle text-primary"><i class="bi bi-book"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="cc-stat-card">
+      <div>
+        <div class="cc-stat-label">Pending Registrations</div>
+        <div class="cc-stat-value text-warning">{{ pending_registrations }}</div>
+        <div class="small text-muted">Awaiting review</div>
+      </div>
+      <div class="cc-stat-icon bg-warning-subtle text-dark"><i class="bi bi-person-lines-fill"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="cc-stat-card">
+      <div>
+        <div class="cc-stat-label">My Open Requests</div>
+        <div class="cc-stat-value text-info">{{ own_pending_count }}</div>
+        <div class="small text-muted">Maintenance pending</div>
+      </div>
+      <div class="cc-stat-icon bg-info-subtle text-info-emphasis"><i class="bi bi-tools"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="cc-card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-calendar-event me-2 text-primary"></i>Upcoming Events</span>
+        <a href="{% url 'staff_event_list' %}" class="small text-decoration-none">Manage events</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for ev in upcoming_events %}
+          <a href="{% url 'staff_event_detail' ev.pk %}" class="list-group-item list-group-item-action px-3 py-3">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <div class="fw-semibold">{{ ev.title }}</div>
+                <div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>{{ ev.venue }} &middot; {{ ev.pending_count }} pending</div>
+              </div>
+              <div class="text-end">
+                <span class="badge {% if ev.is_published %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                  {% if ev.is_published %}Published{% else %}Draft{% endif %}
+                </span>
+                <div class="small text-muted mt-1">{{ ev.event_date|date:"d M Y" }}</div>
+              </div>
+            </div>
+          </a>
+        {% empty %}
+          <div class="text-center text-muted py-4 small">No upcoming events scheduled.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="cc-card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-tools me-2 text-warning"></i>My Maintenance Requests</span>
+        <a href="{% url 'staff_maintenance_create' %}" class="btn btn-sm btn-outline-primary">New Request</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Request</th>
+              <th>Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in own_maintenance %}
+              <tr>
+                <td>
+                  <a href="{% url 'staff_maintenance_detail' req.pk %}" class="fw-medium text-dark text-decoration-none">#{{ req.pk }} {{ req.title|truncatechars:32 }}</a>
+                  <div class="small text-muted">{{ req.location }}</div>
+                </td>
+                <td class="small text-muted">{{ req.created_at|date:"d M Y" }}</td>
+                <td><span class="badge {{ req.status_badge_class }}">{{ req.get_status_display }}</span></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="3" class="text-center text-muted py-4 small">You haven't submitted any requests yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

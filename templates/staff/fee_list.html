@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">Student Fee Records</h1>
+    <p class="text-muted small mb-0">Add, view, and update student fee assessments and payments.</p>
+  </div>
+  <a href="{% url 'staff_fee_create' %}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-1"></i> Add Fee Record
+  </a>
+</div>
+
+<div class="cc-card mb-3">
+  <div class="card-body">
+    <form method="get" action="{% url 'staff_fee_list' %}" class="row g-2 align-items-end" data-ajax-filter-form>
+      <div class="col-md-5">
+        <div class="input-group">
+          <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+          <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="Student name, roll no, fee title, or txn ref...">
+        </div>
+      </div>
+      <div class="col-md-3">
+        <select name="fee_type" class="form-select">
+          <option value="">All Fee Types</option>
+          {% for val, label in type_choices %}
+            <option value="{{ val }}" {% if type_filter == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="status" class="form-select">
+          <option value="">All Status</option>
+          {% for val, label in status_choices %}
+            <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary flex-grow-1">Filter</button>
+        <a href="{% url 'staff_fee_list' %}" class="btn btn-light border"><i class="bi bi-arrow-counterclockwise"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div data-ajax-container>
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <div class="cc-stat-card py-3">
+      <div><div class="cc-stat-label">Total Billed</div><div class="h4 fw-bold mb-0">₹{{ total_amount|floatformat:2 }}</div></div>
+      <div class="cc-stat-icon bg-primary-subtle text-primary"><i class="bi bi-receipt"></i></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="cc-stat-card py-3">
+      <div><div class="cc-stat-label">Total Collected</div><div class="h4 fw-bold text-success mb-0">₹{{ total_paid|floatformat:2 }}</div></div>
+      <div class="cc-stat-icon bg-success-subtle text-success"><i class="bi bi-check-circle"></i></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="cc-stat-card py-3">
+      <div><div class="cc-stat-label">Total Balance</div><div class="h4 fw-bold text-danger mb-0">₹{{ total_balance|floatformat:2 }}</div></div>
+      <div class="cc-stat-icon bg-danger-subtle text-danger"><i class="bi bi-hourglass-split"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="cc-card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Fee Title / Type</th>
+          <th class="text-end">Amount</th>
+          <th class="text-end">Paid</th>
+          <th>Due Date</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for fee in page_obj %}
+          <tr>
+            <td>
+              <a href="{% url 'staff_fee_detail' fee.pk %}" class="fw-semibold text-dark text-decoration-none">{{ fee.student.user.display_name }}</a>
+              <div class="small text-muted">{{ fee.student.roll_number }}</div>
+            </td>
+            <td class="small">
+              <div class="fw-medium">{{ fee.title }}</div>
+              <div class="text-muted">{{ fee.get_fee_type_display }} &middot; {{ fee.academic_year }}</div>
+            </td>
+            <td class="text-end small fw-semibold">₹{{ fee.amount|floatformat:2 }}</td>
+            <td class="text-end small text-success fw-medium">₹{{ fee.paid_amount|floatformat:2 }}</td>
+            <td class="small text-nowrap">{{ fee.due_date|date:"d M Y" }}</td>
+            <td><span class="badge {{ fee.status_badge_class }}">{{ fee.get_status_display }}</span></td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'staff_fee_detail' fee.pk %}" class="btn btn-sm btn-outline-secondary" title="View"><i class="bi bi-eye"></i></a>
+              <a href="{% url 'staff_fee_edit' fee.pk %}" class="btn btn-sm btn-outline-primary ms-1" title="Edit"><i class="bi bi-pencil"></i></a>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-danger ms-1"
+                data-bs-toggle="modal"
+                data-bs-target="#confirmDeleteModal"
+                data-delete-url="{% url 'staff_fee_delete' fee.pk %}"
+                data-delete-title="Delete Fee Record"
+                data-delete-body="Delete fee record '{{ fee.title }}' for {{ fee.student.roll_number }}?"
+                title="Delete"
+              >
+                <i class="bi bi-trash"></i>
+              </button>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="cc-empty-state"><i class="bi bi-cash-coin"></i>No fee records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj.has_other_pages %}
+    <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3">
+      <div class="small text-muted">Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}</div>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ search|urlencode }}&status={{ status_filter }}&fee_type={{ type_filter }}">Previous</a></li>{% else %}<li class="page-item disabled"><span class="page-link">Previous</span></li>{% endif %}
+          {% for num in page_obj.paginator.page_range %}<li class="page-item {% if page_obj.number == num %}active{% endif %}"><a class="page-link" href="?page={{ num }}&q={{ search|urlencode }}&status={{ status_filter }}&fee_type={{ type_filter }}">{{ num }}</a></li>{% endfor %}
+          {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ search|urlencode }}&status={{ status_filter }}&fee_type={{ type_filter }}">Next</a></li>{% else %}<li class="page-item disabled"><span class="page-link">Next</span></li>{% endif %}
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+</div>
+{% endblock %}

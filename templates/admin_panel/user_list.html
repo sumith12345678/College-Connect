@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">User Management</h1>
+    <p class="text-muted small mb-0">
+      Manage all 6 roles &middot; Active: <strong id="statActiveUsers" class="text-success">{{ stats.active }}</strong> &middot;
+      Inactive: <strong id="statInactiveUsers" class="text-secondary">{{ stats.inactive }}</strong>
+    </p>
+  </div>
+  <a href="{% url 'admin_user_create' %}" class="btn btn-primary">
+    <i class="bi bi-person-plus me-1"></i> Add User
+  </a>
+</div>
+
+<div class="cc-card mb-3">
+  <div class="card-body">
+    <form method="get" action="{% url 'admin_user_list' %}" class="row g-2 align-items-end" data-ajax-filter-form>
+      <div class="col-md-5">
+        <label class="form-label small fw-medium mb-1">Search</label>
+        <div class="input-group">
+          <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+          <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="Name, username, email, roll no, employee ID...">
+        </div>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-medium mb-1">Role</label>
+        <select name="role" class="form-select">
+          <option value="">All Roles</option>
+          {% for r_id, r_name in role_choices %}
+            <option value="{{ r_id }}" {% if role_filter == r_id|stringformat:'s' %}selected{% endif %}>{{ r_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-medium mb-1">Status</label>
+        <select name="status" class="form-select">
+          <option value="">All</option>
+          <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+          <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary flex-grow-1">Filter</button>
+        <a href="{% url 'admin_user_list' %}" class="btn btn-light border" title="Reset"><i class="bi bi-arrow-counterclockwise"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="cc-card" data-ajax-container>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Role</th>
+          <th>ID / Dept</th>
+          <th>Contact</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in page_obj %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                {% if u.profile_picture %}
+                  <img src="{{ u.profile_picture.url }}" alt="{{ u.display_name }}" class="cc-avatar border">
+                {% else %}
+                  <span class="cc-avatar">{{ u.display_name|slice:":1"|upper }}</span>
+                {% endif %}
+                <div>
+                  <a href="{% url 'admin_user_detail' u.pk %}" class="fw-semibold text-decoration-none text-dark">{{ u.display_name }}</a>
+                  <div class="small text-muted">@{{ u.username }}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="badge {{ u.role_badge_class }}">{{ u.get_role_display }}</span>
+            </td>
+            <td class="small">
+              {% if u.role == 4 and u.student_profile %}
+                <div class="fw-medium">{{ u.student_profile.roll_number }}</div>
+                <div class="text-muted">{{ u.student_profile.department }}</div>
+              {% elif u.role == 5 and u.teacher_profile %}
+                <div class="fw-medium">{{ u.teacher_profile.employee_id }}</div>
+                <div class="text-muted">{{ u.teacher_profile.department }}</div>
+              {% elif u.role == 2 and u.staff_profile %}
+                <div class="fw-medium">{{ u.staff_profile.employee_id }}</div>
+                <div class="text-muted">{{ u.staff_profile.department }}</div>
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td class="small">
+              <div>{{ u.email|default:"—" }}</div>
+              <div class="text-muted">{{ u.phone|default:"" }}</div>
+            </td>
+            <td>
+              {% if u.is_active %}
+                <span data-user-status-badge="{{ u.pk }}" class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+              {% else %}
+                <span data-user-status-badge="{{ u.pk }}" class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Inactive</span>
+              {% endif %}
+            </td>
+            <td class="text-end text-nowrap">
+              <div class="btn-group btn-group-sm" role="group">
+                <a href="{% url 'admin_user_detail' u.pk %}" class="btn btn-outline-secondary" title="View"><i class="bi bi-eye"></i></a>
+                <a href="{% url 'admin_user_edit' u.pk %}" class="btn btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
+              </div>
+              {% if u.pk != request.user.pk %}
+                <button
+                  type="button"
+                  class="btn btn-sm {% if u.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %} js-toggle-active ms-1"
+                  data-user-id="{{ u.pk }}"
+                  data-url="{% url 'admin_user_toggle_active' u.pk %}"
+                  title="{% if u.is_active %}Deactivate{% else %}Activate{% endif %} User"
+                >
+                  {% if u.is_active %}
+                    <i class="bi bi-person-slash"></i><span class="d-none d-xl-inline ms-1">Deactivate</span>
+                  {% else %}
+                    <i class="bi bi-person-check"></i><span class="d-none d-xl-inline ms-1">Activate</span>
+                  {% endif %}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger ms-1"
+                  data-bs-toggle="modal"
+                  data-bs-target="#confirmDeleteModal"
+                  data-delete-url="{% url 'admin_user_delete' u.pk %}"
+                  data-delete-title="Delete User"
+                  data-delete-body="Delete account '{{ u.display_name }}' (@{{ u.username }})? All linked profile data will be permanently removed."
+                  title="Delete"
+                >
+                  <i class="bi bi-trash"></i>
+                </button>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" class="cc-empty-state">
+              <i class="bi bi-people"></i>
+              No users match your search criteria.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3">
+      <div class="small text-muted">
+        Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} users
+      </div>
+      <nav aria-label="User pagination">
+        <ul class="pagination pagination-sm mb-0">
+          {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ search|urlencode }}&role={{ role_filter }}&status={{ status_filter }}">Previous</a></li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Previous</span></li>
+          {% endif %}
+          {% for num in page_obj.paginator.page_range %}
+            <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+              <a class="page-link" href="?page={{ num }}&q={{ search|urlencode }}&role={{ role_filter }}&status={{ status_filter }}">{{ num }}</a>
+            </li>
+          {% endfor %}
+          {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ search|urlencode }}&role={{ role_filter }}&status={{ status_filter }}">Next</a></li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Next</span></li>
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

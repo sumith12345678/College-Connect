@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">System Activity Log</h1>
+    <p class="text-muted small mb-0">Audit trail of logins, account changes, communications, and maintenance updates.</p>
+  </div>
+</div>
+
+<div class="cc-card mb-3">
+  <div class="card-body">
+    <form method="get" action="{% url 'admin_activity_log' %}" class="row g-2 align-items-end" data-ajax-filter-form>
+      <div class="col-md-6">
+        <label class="form-label small fw-medium mb-1">Search</label>
+        <div class="input-group">
+          <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+          <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="Search action, description, or user...">
+        </div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-medium mb-1">Module</label>
+        <select name="module" class="form-select">
+          <option value="">All Modules</option>
+          {% for m in modules %}
+            <option value="{{ m }}" {% if module_filter == m %}selected{% endif %}>{{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary flex-grow-1">Filter</button>
+        <a href="{% url 'admin_activity_log' %}" class="btn btn-light border" title="Reset"><i class="bi bi-arrow-counterclockwise"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="cc-card" data-ajax-container>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>User</th>
+          <th>Module</th>
+          <th>Action</th>
+          <th>Description</th>
+          <th>IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in page_obj %}
+          <tr>
+            <td class="small text-nowrap text-muted">{{ log.created_at|date:"d M Y, H:i" }}</td>
+            <td class="small fw-medium">{{ log.user.display_name|default:"System" }}</td>
+            <td><span class="badge bg-light text-dark border">{{ log.module }}</span></td>
+            <td class="small fw-semibold">{{ log.action }}</td>
+            <td class="small text-muted">{{ log.description }}</td>
+            <td class="small text-muted">{{ log.ip_address|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" class="cc-empty-state">
+              <i class="bi bi-journal-text"></i>
+              No activity log entries found.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3">
+      <div class="small text-muted">
+        Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} entries
+      </div>
+      <nav aria-label="Activity log pagination">
+        <ul class="pagination pagination-sm mb-0">
+          {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ search|urlencode }}&module={{ module_filter|urlencode }}">Previous</a></li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Previous</span></li>
+          {% endif %}
+          {% for num in page_obj.paginator.page_range %}
+            <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+              <a class="page-link" href="?page={{ num }}&q={{ search|urlencode }}&module={{ module_filter|urlencode }}">{{ num }}</a>
+            </li>
+          {% endfor %}
+          {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ search|urlencode }}&module={{ module_filter|urlencode }}">Next</a></li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Next</span></li>
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

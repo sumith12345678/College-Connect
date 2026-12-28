@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">Sent Email Messages</h1>
+    <p class="text-muted small mb-0">History of emails and announcements sent to students and teachers.</p>
+  </div>
+  <a href="{% url 'staff_message_compose' %}" class="btn btn-primary">
+    <i class="bi bi-envelope-plus me-1"></i> Compose Email
+  </a>
+</div>
+
+<div class="cc-card mb-3">
+  <div class="card-body">
+    <form method="get" action="{% url 'staff_message_list' %}" class="row g-2 align-items-end" data-ajax-filter-form>
+      <div class="col-md-6">
+        <div class="input-group">
+          <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+          <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="Search subject, body, or recipient email...">
+        </div>
+      </div>
+      <div class="col-md-4">
+        <select name="group" class="form-select">
+          <option value="">All Recipient Groups</option>
+          {% for val, label in group_choices %}
+            <option value="{{ val }}" {% if group_filter == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary flex-grow-1">Filter</button>
+        <a href="{% url 'staff_message_list' %}" class="btn btn-light border"><i class="bi bi-arrow-counterclockwise"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="cc-card" data-ajax-container>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Subject &amp; Preview</th>
+          <th>Audience</th>
+          <th>Recipients</th>
+          <th>Status</th>
+          <th>Sent At</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for msg in page_obj %}
+          <tr>
+            <td>
+              <div class="fw-semibold">{{ msg.subject }}</div>
+              <div class="small text-muted">{{ msg.body|truncatechars:85 }}</div>
+              {% if msg.error_message %}
+                <div class="small text-danger mt-1"><i class="bi bi-exclamation-circle"></i> {{ msg.error_message|truncatechars:80 }}</div>
+              {% endif %}
+            </td>
+            <td class="small">{{ msg.get_recipient_group_display }}</td>
+            <td class="small">
+              <span class="badge bg-light text-dark border">{{ msg.recipient_count }} recipient{{ msg.recipient_count|pluralize }}</span>
+            </td>
+            <td>
+              {% if msg.sent_status == 'sent' %}
+                <span class="badge bg-success-subtle text-success">Sent</span>
+              {% elif msg.sent_status == 'partial' %}
+                <span class="badge bg-warning-subtle text-dark">Partial</span>
+              {% else %}
+                <span class="badge bg-danger-subtle text-danger">Failed</span>
+              {% endif %}
+            </td>
+            <td class="small text-muted text-nowrap">{{ msg.sent_at|date:"d M Y, h:i A" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="cc-empty-state"><i class="bi bi-envelope-paper"></i>No sent messages found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj.has_other_pages %}
+    <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3">
+      <div class="small text-muted">Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}</div>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ search|urlencode }}&group={{ group_filter }}">Previous</a></li>{% else %}<li class="page-item disabled"><span class="page-link">Previous</span></li>{% endif %}
+          {% for num in page_obj.paginator.page_range %}<li class="page-item {% if page_obj.number == num %}active{% endif %}"><a class="page-link" href="?page={{ num }}&q={{ search|urlencode }}&group={{ group_filter }}">{{ num }}</a></li>{% endfor %}
+          {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ search|urlencode }}&group={{ group_filter }}">Next</a></li>{% else %}<li class="page-item disabled"><span class="page-link">Next</span></li>{% endif %}
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

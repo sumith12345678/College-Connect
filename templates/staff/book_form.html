@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">{% if is_edit %}Edit Library Book{% else %}Add Library Book{% endif %}</h1>
+    <p class="text-muted small mb-0">Update book metadata, copies, and availability.</p>
+  </div>
+  <a href="{% url 'staff_book_list' %}" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i> Back</a>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="cc-card">
+      <div class="card-header"><i class="bi bi-book me-2 text-primary"></i>Book Details</div>
+      <div class="card-body p-4">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="id_title" class="form-label fw-medium small">Book Title <span class="text-danger">*</span></label>
+              <input type="text" id="id_title" name="title" value="{{ form_data.title }}" class="form-control {% if errors.title %}is-invalid{% endif %}" required>
+              {% if errors.title %}<div class="invalid-feedback">{{ errors.title }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="id_author" class="form-label fw-medium small">Author <span class="text-danger">*</span></label>
+              <input type="text" id="id_author" name="author" value="{{ form_data.author }}" class="form-control {% if errors.author %}is-invalid{% endif %}" required>
+              {% if errors.author %}<div class="invalid-feedback">{{ errors.author }}</div>{% endif %}
+            </div>
+            <div class="col-md-4">
+              <label for="id_isbn" class="form-label fw-medium small">ISBN</label>
+              <input type="text" id="id_isbn" name="isbn" value="{{ form_data.isbn }}" class="form-control {% if errors.isbn %}is-invalid{% endif %}" placeholder="e.g. 978-0132350884">
+              {% if errors.isbn %}<div class="invalid-feedback">{{ errors.isbn }}</div>{% endif %}
+            </div>
+            <div class="col-md-4">
+              <label for="id_category" class="form-label fw-medium small">Category</label>
+              <input type="text" id="id_category" name="category" value="{{ form_data.category }}" class="form-control">
+            </div>
+            <div class="col-md-4">
+              <label for="id_publisher" class="form-label fw-medium small">Publisher</label>
+              <input type="text" id="id_publisher" name="publisher" value="{{ form_data.publisher }}" class="form-control">
+            </div>
+            <div class="col-md-4">
+              <label for="id_total_copies" class="form-label fw-medium small">Total Copies <span class="text-danger">*</span></label>
+              <input type="number" min="1" id="id_total_copies" name="total_copies" value="{{ form_data.total_copies }}" class="form-control {% if errors.total_copies %}is-invalid{% endif %}" required>
+              {% if errors.total_copies %}<div class="invalid-feedback">{{ errors.total_copies }}</div>{% endif %}
+            </div>
+            <div class="col-md-4">
+              <label for="id_available_copies" class="form-label fw-medium small">Available Copies <span class="text-danger">*</span></label>
+              <input type="number" min="0" id="id_available_copies" name="available_copies" value="{{ form_data.available_copies }}" class="form-control {% if errors.available_copies %}is-invalid{% endif %}" required>
+              {% if errors.available_copies %}<div class="invalid-feedback">{{ errors.available_copies }}</div>{% endif %}
+            </div>
+            <div class="col-md-4">
+              <label for="id_shelf_location" class="form-label fw-medium small">Shelf Location</label>
+              <input type="text" id="id_shelf_location" name="shelf_location" value="{{ form_data.shelf_location }}" class="form-control" placeholder="e.g. Rack A-3">
+            </div>
+            <div class="col-12">
+              <label for="id_description" class="form-label fw-medium small">Description / Summary</label>
+              <textarea id="id_description" name="description" rows="4" class="form-control">{{ form_data.description }}</textarea>
+            </div>
+            <div class="col-12">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="id_is_available" name="is_available" {% if form_data.is_available %}checked{% endif %}>
+                <label class="form-check-label small fw-medium" for="id_is_available">Mark book as available for borrowing</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-top d-flex justify-content-end gap-2">
+            <a href="{% url 'staff_book_list' %}" class="btn btn-light border">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i> {% if is_edit %}Save Changes{% else %}Add Book{% endif %}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

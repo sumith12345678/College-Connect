@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">Admin Dashboard</h1>
+    <p class="text-muted small mb-0">System-wide overview of users, roles, maintenance, and activity.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'admin_user_create' %}" class="btn btn-primary">
+      <i class="bi bi-person-plus me-1"></i> Add User
+    </a>
+  </div>
+</div>
+
+<!-- Top KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="cc-stat-card">
+      <div>
+        <div class="cc-stat-label">Total Users</div>
+        <div class="cc-stat-value">{{ stats.total }}</div>
+      </div>
+      <div class="cc-stat-icon bg-primary-subtle text-primary"><i class="bi bi-people"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="cc-stat-card">
+      <div>
+        <div class="cc-stat-label">Active Users</div>
+        <div class="cc-stat-value text-success">{{ stats.active }}</div>
+      </div>
+      <div class="cc-stat-icon bg-success-subtle text-success"><i class="bi bi-person-check"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="cc-stat-card">
+      <div>
+        <div class="cc-stat-label">Inactive Users</div>
+        <div class="cc-stat-value text-secondary">{{ stats.inactive }}</div>
+      </div>
+      <div class="cc-stat-icon bg-secondary-subtle text-secondary"><i class="bi bi-person-slash"></i></div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="cc-stat-card">
+      <div>
+        <div class="cc-stat-label">Pending Maintenance</div>
+        <div class="cc-stat-value text-warning">{{ pending_maintenance }}</div>
+      </div>
+      <div class="cc-stat-icon bg-warning-subtle text-dark"><i class="bi bi-tools"></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- Users by Role -->
+<div class="cc-card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-diagram-3 me-2 text-primary"></i>Users by Role</span>
+    <a href="{% url 'admin_user_list' %}" class="btn btn-sm btn-outline-primary">Manage All Users</a>
+  </div>
+  <div class="card-body">
+    <div class="row g-3">
+      {% for role in stats.role_counts %}
+        <div class="col-6 col-md-4 col-lg-2">
+          <a href="{% url 'admin_user_list' %}?role={{ role.id }}" class="text-decoration-none">
+            <div class="border rounded-3 p-3 text-center bg-light h-100">
+              <div class="h4 fw-bold text-dark mb-1">{{ role.count }}</div>
+              <div class="small text-muted fw-medium">{{ role.name }}</div>
+            </div>
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Pending & Recent Maintenance -->
+  <div class="col-lg-6">
+    <div class="cc-card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-tools me-2 text-warning"></i>Recent Maintenance Requests</span>
+        <a href="{% url 'admin_maintenance_list' %}" class="small text-decoration-none">View all</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Request</th>
+              <th>Submitted By</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in recent_maintenance %}
+              <tr>
+                <td>
+                  <a href="{% url 'admin_maintenance_detail' req.pk %}" class="fw-medium text-decoration-none text-dark">
+                    #{{ req.pk }} {{ req.title|truncatechars:34 }}
+                  </a>
+                  <div class="small text-muted">{{ req.location }}</div>
+                </td>
+                <td class="small">{{ req.submitted_by.display_name }}</td>
+                <td><span class="badge {{ req.status_badge_class }}">{{ req.get_status_display }}</span></td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="3" class="text-center text-muted py-4">No maintenance requests yet.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Activity -->
+  <div class="col-lg-6">
+    <div class="cc-card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-activity me-2 text-primary"></i>Recent Activity</span>
+        <a href="{% url 'admin_activity_log' %}" class="small text-decoration-none">View full log</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for log in recent_activity %}
+          <div class="list-group-item px-3 py-2">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <span class="badge bg-light text-dark border me-1">{{ log.module }}</span>
+                <strong class="small">{{ log.action }}</strong>
+                <div class="small text-muted mt-1">{{ log.description|truncatechars:90 }}</div>
+              </div>
+              <small class="text-muted text-nowrap">{{ log.created_at|timesince }} ago</small>
+            </div>
+          </div>
+        {% empty %}
+          <div class="text-center text-muted py-4">No activity recorded yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

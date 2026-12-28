@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">Maintenance Requests</h1>
+    <p class="text-muted small mb-0">
+      Total: <strong id="maintCountAll">{{ counts.all }}</strong> &middot;
+      Pending: <strong id="maintCountPending" class="text-warning">{{ counts.pending }}</strong> &middot;
+      In Progress: <strong id="maintCountInProgress" class="text-info">{{ counts.in_progress }}</strong> &middot;
+      Resolved: <strong id="maintCountResolved" class="text-success">{{ counts.resolved }}</strong>
+    </p>
+  </div>
+</div>
+
+<div class="cc-card mb-3">
+  <div class="card-body">
+    <form method="get" action="{% url 'admin_maintenance_list' %}" class="row g-2 align-items-end" data-ajax-filter-form>
+      <div class="col-md-5">
+        <label class="form-label small fw-medium mb-1">Search</label>
+        <div class="input-group">
+          <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+          <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="Title, location, description, or submitter...">
+        </div>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-medium mb-1">Status</label>
+        <select name="status" class="form-select">
+          <option value="">All Statuses</option>
+          {% for val, label in status_choices %}
+            <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-medium mb-1">Priority</label>
+        <select name="priority" class="form-select">
+          <option value="">All</option>
+          {% for val, label in priority_choices %}
+            <option value="{{ val }}" {% if priority_filter == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary flex-grow-1">Filter</button>
+        <a href="{% url 'admin_maintenance_list' %}" class="btn btn-light border" title="Reset"><i class="bi bi-arrow-counterclockwise"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="cc-card" data-ajax-container>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Request</th>
+          <th>Category / Priority</th>
+          <th>Submitted By</th>
+          <th>Status</th>
+          <th>Quick Update</th>
+          <th class="text-end">View</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for req in page_obj %}
+          <tr>
+            <td class="small text-muted">#{{ req.pk }}</td>
+            <td>
+              <a href="{% url 'admin_maintenance_detail' req.pk %}" class="fw-semibold text-dark text-decoration-none">{{ req.title }}</a>
+              <div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>{{ req.location }}</div>
+            </td>
+            <td class="small">
+              <div>{{ req.get_category_display }}</div>
+              <span class="badge {{ req.priority_badge_class }} mt-1">{{ req.get_priority_display }}</span>
+            </td>
+            <td class="small">
+              <div>{{ req.submitted_by.display_name }}</div>
+              <div class="text-muted">{{ req.created_at|date:"d M Y" }}</div>
+            </td>
+            <td>
+              <span data-maintenance-badge="{{ req.pk }}" class="badge {{ req.status_badge_class }}">{{ req.get_status_display }}</span>
+            </td>
+            <td style="min-width: 145px;">
+              <select
+                class="form-select form-select-sm js-maintenance-status"
+                data-request-id="{{ req.pk }}"
+                data-url="{% url 'admin_maintenance_status_ajax' req.pk %}"
+              >
+                {% for val, label in status_choices %}
+                  <option value="{{ val }}" {% if req.status == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            <td class="text-end">
+              <a href="{% url 'admin_maintenance_detail' req.pk %}" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-eye"></i>
+              </a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="7" class="cc-empty-state">
+              <i class="bi bi-tools"></i>
+              No maintenance requests found.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3">
+      <div class="small text-muted">Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}</div>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ search|urlencode }}&status={{ status_filter }}&priority={{ priority_filter }}">Previous</a></li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Previous</span></li>
+          {% endif %}
+          {% for num in page_obj.paginator.page_range %}
+            <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+              <a class="page-link" href="?page={{ num }}&q={{ search|urlencode }}&status={{ status_filter }}&priority={{ priority_filter }}">{{ num }}</a>
+            </li>
+          {% endfor %}
+          {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ search|urlencode }}&status={{ status_filter }}&priority={{ priority_filter }}">Next</a></li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Next</span></li>
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

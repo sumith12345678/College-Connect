@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">New Maintenance Request</h1>
+    <p class="text-muted small mb-0">Report a campus issue to the Admin and Principal.</p>
+  </div>
+  <a href="{% url 'staff_maintenance_list' %}" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i> Back</a>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="cc-card">
+      <div class="card-header"><i class="bi bi-tools me-2 text-primary"></i>Submit Request</div>
+      <div class="card-body p-4">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label for="id_title" class="form-label fw-medium small">Title <span class="text-danger">*</span></label>
+              <input type="text" id="id_title" name="title" value="{{ form_data.title }}" class="form-control {% if errors.title %}is-invalid{% endif %}" placeholder="e.g. AC not cooling in Seminar Hall" required>
+              {% if errors.title %}<div class="invalid-feedback">{{ errors.title }}</div>{% endif %}
+            </div>
+            <div class="col-md-4">
+              <label for="id_location" class="form-label fw-medium small">Location <span class="text-danger">*</span></label>
+              <input type="text" id="id_location" name="location" value="{{ form_data.location }}" class="form-control {% if errors.location %}is-invalid{% endif %}" placeholder="e.g. Block B, Room 204" required>
+              {% if errors.location %}<div class="invalid-feedback">{{ errors.location }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="id_category" class="form-label fw-medium small">Category <span class="text-danger">*</span></label>
+              <select id="id_category" name="category" class="form-select {% if errors.category %}is-invalid{% endif %}">
+                {% for val, label in category_choices %}
+                  <option value="{{ val }}" {% if form_data.category == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              {% if errors.category %}<div class="invalid-feedback">{{ errors.category }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="id_priority" class="form-label fw-medium small">Priority <span class="text-danger">*</span></label>
+              <select id="id_priority" name="priority" class="form-select {% if errors.priority %}is-invalid{% endif %}">
+                {% for val, label in priority_choices %}
+                  <option value="{{ val }}" {% if form_data.priority == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              {% if errors.priority %}<div class="invalid-feedback">{{ errors.priority }}</div>{% endif %}
+            </div>
+            <div class="col-12">
+              <label for="id_description" class="form-label fw-medium small">Issue Description <span class="text-danger">*</span></label>
+              <textarea id="id_description" name="description" rows="5" class="form-control {% if errors.description %}is-invalid{% endif %}" placeholder="Describe the problem and any urgency details..." required>{{ form_data.description }}</textarea>
+              {% if errors.description %}<div class="invalid-feedback">{{ errors.description }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-top d-flex justify-content-end gap-2">
+            <a href="{% url 'staff_maintenance_list' %}" class="btn btn-light border">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4"><i class="bi bi-send me-1"></i> Submit Request</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

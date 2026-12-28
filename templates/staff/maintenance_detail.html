@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">Request #{{ req_obj.pk }}: {{ req_obj.title }}</h1>
+    <p class="text-muted small mb-0">Submitted on {{ req_obj.created_at|date:"d M Y, h:i A" }}</p>
+  </div>
+  <a href="{% url 'staff_maintenance_list' %}" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i> Back to My Requests</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="cc-card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Request Details</span>
+        <span class="badge {{ req_obj.status_badge_class }}">{{ req_obj.get_status_display }}</span>
+      </div>
+      <div class="card-body p-4">
+        <div class="row g-3 mb-4 small">
+          <div class="col-sm-4"><span class="text-muted d-block">Location</span><strong>{{ req_obj.location }}</strong></div>
+          <div class="col-sm-4"><span class="text-muted d-block">Category</span><strong>{{ req_obj.get_category_display }}</strong></div>
+          <div class="col-sm-4"><span class="text-muted d-block">Priority</span><span class="badge {{ req_obj.priority_badge_class }}">{{ req_obj.get_priority_display }}</span></div>
+        </div>
+        <h6 class="fw-semibold small text-muted text-uppercase">Description</h6>
+        <div class="bg-light rounded p-3 border mb-0">{{ req_obj.description|linebreaksbr }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="cc-card">
+      <div class="card-header">Admin Remarks &amp; Status</div>
+      <div class="card-body p-4 small">
+        <div class="mb-3">
+          <span class="text-muted d-block mb-1">Current Status</span>
+          <span class="badge {{ req_obj.status_badge_class }} fs-6">{{ req_obj.get_status_display }}</span>
+        </div>
+        <div class="mb-3">
+          <span class="text-muted d-block mb-1">Last Updated</span>
+          <strong>{{ req_obj.updated_at|date:"d M Y, h:i A" }}</strong>
+        </div>
+        <div class="mb-3">
+          <span class="text-muted d-block mb-1">Handled By</span>
+          <strong>{{ req_obj.assigned_to.display_name|default:"Pending assignment" }}</strong>
+        </div>
+        <div>
+          <span class="text-muted d-block mb-1">Remarks</span>
+          <div class="bg-light border rounded p-3">{{ req_obj.admin_remarks|default:"No remarks from Admin yet."|linebreaksbr }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

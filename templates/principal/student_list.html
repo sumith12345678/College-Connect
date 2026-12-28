@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">Students Directory</h1>
+    <p class="text-muted small mb-0">Enrolled students with department, semester, and linked parents.</p>
+  </div>
+</div>
+
+<div class="cc-card mb-3">
+  <div class="card-body">
+    <form method="get" action="{% url 'principal_student_list' %}" class="row g-2" data-ajax-filter-form>
+      <div class="col-md-10">
+        <div class="input-group">
+          <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+          <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="Search name, roll number, department, batch, or email...">
+        </div>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary flex-grow-1">Search</button>
+        <a href="{% url 'principal_student_list' %}" class="btn btn-light border"><i class="bi bi-arrow-counterclockwise"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="cc-card" data-ajax-container>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Roll No.</th>
+          <th>Department / Sem</th>
+          <th>Batch</th>
+          <th>Parent(s)</th>
+          <th>Contact</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for st in page_obj %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <span class="cc-avatar">{{ st.display_name|slice:":1"|upper }}</span>
+                <div>
+                  <div class="fw-semibold">{{ st.display_name }}</div>
+                  <div class="small text-muted">@{{ st.username }}</div>
+                </div>
+              </div>
+            </td>
+            <td class="small fw-semibold">{{ st.student_profile.roll_number|default:"—" }}</td>
+            <td class="small">
+              <div>{{ st.student_profile.department|default:"—" }}</div>
+              {% if st.student_profile %}<div class="text-muted">Semester {{ st.student_profile.semester }}</div>{% endif %}
+            </td>
+            <td class="small">{{ st.student_profile.batch|default:"—" }}</td>
+            <td class="small">
+              {% if st.student_profile %}
+                {% for parent in st.student_profile.parents.all %}
+                  <span class="badge bg-light text-dark border me-1">{{ parent.display_name }}</span>
+                {% empty %}
+                  <span class="text-muted">—</span>
+                {% endfor %}
+              {% else %}—{% endif %}
+            </td>
+            <td class="small">
+              <div>{{ st.email|default:"—" }}</div>
+              <div class="text-muted">{{ st.phone|default:"" }}</div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="cc-empty-state"><i class="bi bi-backpack"></i>No students found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj.has_other_pages %}
+    <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3">
+      <div class="small text-muted">Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}</div>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ search|urlencode }}">Previous</a></li>{% else %}<li class="page-item disabled"><span class="page-link">Previous</span></li>{% endif %}
+          {% for num in page_obj.paginator.page_range %}<li class="page-item {% if page_obj.number == num %}active{% endif %}"><a class="page-link" href="?page={{ num }}&q={{ search|urlencode }}">{{ num }}</a></li>{% endfor %}
+          {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ search|urlencode }}">Next</a></li>{% else %}<li class="page-item disabled"><span class="page-link">Next</span></li>{% endif %}
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

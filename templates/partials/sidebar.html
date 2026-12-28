@@ -1,0 +1,100 @@
+<aside id="ccSidebar" class="cc-sidebar">
+  <div class="cc-sidebar-brand d-flex align-items-center gap-3">
+    <div class="cc-brand-icon">
+      <i class="bi bi-mortarboard-fill"></i>
+    </div>
+    <div>
+      <div class="fw-bold text-white lh-sm">College Connect</div>
+      <div class="small text-secondary">{{ request.user.get_role_display }} Portal</div>
+    </div>
+  </div>
+
+  <nav class="nav flex-column py-2">
+    {% if request.user.role == 1 %}
+      <div class="cc-nav-section">Administration</div>
+      <a class="nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}" href="{% url 'admin_dashboard' %}">
+        <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+      </a>
+      <a class="nav-link {% if 'admin_user' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'admin_user_list' %}">
+        <i class="bi bi-people"></i><span>Users</span>
+      </a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'admin_role_permissions' %}active{% endif %}" href="{% url 'admin_role_permissions' %}">
+        <i class="bi bi-shield-lock"></i><span>Roles &amp; Permissions</span>
+      </a>
+      <a class="nav-link {% if 'admin_maintenance' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'admin_maintenance_list' %}">
+        <i class="bi bi-tools"></i><span>Maintenance</span>
+      </a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'admin_activity_log' %}active{% endif %}" href="{% url 'admin_activity_log' %}">
+        <i class="bi bi-journal-text"></i><span>Activity Log</span>
+      </a>
+    {% elif request.user.role == 3 %}
+      <div class="cc-nav-section">Executive Overview</div>
+      <a class="nav-link {% if request.resolver_match.url_name == 'principal_dashboard' %}active{% endif %}" href="{% url 'principal_dashboard' %}">
+        <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+      </a>
+      <div class="cc-nav-section">Directories</div>
+      <a class="nav-link {% if request.resolver_match.url_name == 'principal_teacher_list' %}active{% endif %}" href="{% url 'principal_teacher_list' %}">
+        <i class="bi bi-person-video3"></i><span>Teachers</span>
+      </a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'principal_staff_list' %}active{% endif %}" href="{% url 'principal_staff_list' %}">
+        <i class="bi bi-person-badge"></i><span>Staff</span>
+      </a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'principal_parent_list' %}active{% endif %}" href="{% url 'principal_parent_list' %}">
+        <i class="bi bi-people-fill"></i><span>Parents</span>
+      </a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'principal_student_list' %}active{% endif %}" href="{% url 'principal_student_list' %}">
+        <i class="bi bi-backpack"></i><span>Students</span>
+      </a>
+      <div class="cc-nav-section">Communication &amp; Campus</div>
+      <a class="nav-link {% if 'principal_notification' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'principal_notification_list' %}">
+        <i class="bi bi-megaphone"></i><span>Notifications</span>
+      </a>
+      <a class="nav-link {% if 'principal_pta' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'principal_pta_list' %}">
+        <i class="bi bi-calendar-check"></i><span>PTA Meetings</span>
+      </a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'principal_event_list' %}active{% endif %}" href="{% url 'principal_event_list' %}">
+        <i class="bi bi-calendar-event"></i><span>College Events</span>
+      </a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'principal_maintenance_list' %}active{% endif %}" href="{% url 'principal_maintenance_list' %}">
+        <i class="bi bi-tools"></i><span>Maintenance</span>
+      </a>
+    {% elif request.user.role == 2 %}
+      <div class="cc-nav-section">Staff Workspace</div>
+      <a class="nav-link {% if request.resolver_match.url_name == 'staff_dashboard' %}active{% endif %}" href="{% url 'staff_dashboard' %}">
+        <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+      </a>
+      <a class="nav-link {% if 'staff_message' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'staff_message_list' %}">
+        <i class="bi bi-envelope-paper"></i><span>Email Messages</span>
+      </a>
+      <a class="nav-link {% if 'staff_maintenance' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'staff_maintenance_list' %}">
+        <i class="bi bi-tools"></i><span>My Maintenance</span>
+      </a>
+      <a class="nav-link {% if 'staff_fee' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'staff_fee_list' %}">
+        <i class="bi bi-cash-coin"></i><span>Student Fees</span>
+      </a>
+      <a class="nav-link {% if 'staff_event' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'staff_event_list' %}">
+        <i class="bi bi-calendar-event"></i><span>Events</span>
+      </a>
+      <a class="nav-link {% if 'staff_book' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'staff_book_list' %}">
+        <i class="bi bi-book"></i><span>Library Books</span>
+      </a>
+    {% endif %}
+
+    <div class="cc-nav-section">Account</div>
+    <a class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}" href="{% url 'profile' %}">
+      <i class="bi bi-person-circle"></i><span>My Profile</span>
+    </a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'change_password' %}active{% endif %}" href="{% url 'change_password' %}">
+      <i class="bi bi-key"></i><span>Change Password</span>
+    </a>
+  </nav>
+
+  <div class="cc-sidebar-footer">
+    <form method="post" action="{% url 'logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-light btn-sm w-100 d-flex align-items-center justify-content-center gap-2">
+        <i class="bi bi-box-arrow-right"></i> Sign Out
+      </button>
+    </form>
+  </div>
+</aside>

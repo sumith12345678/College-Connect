@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">{{ event_obj.title }}</h1>
+    <p class="text-muted small mb-0">{{ event_obj.event_date|date:"d M Y" }} &middot; {{ event_obj.venue }}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'staff_event_list' %}" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i> Back</a>
+    <a href="{% url 'staff_event_registrations' event_obj.pk %}" class="btn btn-success"><i class="bi bi-people me-1"></i> Registrations ({{ reg_counts.total }})</a>
+    <form method="post" action="{% url 'staff_event_toggle_publish' event_obj.pk %}" class="d-inline">
+      {% csrf_token %}
+      <button type="submit" class="btn {% if event_obj.is_published %}btn-outline-warning{% else %}btn-outline-success{% endif %}">
+        {% if event_obj.is_published %}<i class="bi bi-eye-slash me-1"></i> Unpublish{% else %}<i class="bi bi-megaphone me-1"></i> Publish{% endif %}
+      </button>
+    </form>
+    <a href="{% url 'staff_event_edit' event_obj.pk %}" class="btn btn-primary"><i class="bi bi-pencil me-1"></i> Edit</a>
+    <button
+      type="button"
+      class="btn btn-outline-danger"
+      data-bs-toggle="modal"
+      data-bs-target="#confirmDeleteModal"
+      data-delete-url="{% url 'staff_event_delete' event_obj.pk %}"
+      data-delete-title="Delete Event"
+      data-delete-body="Delete '{{ event_obj.title }}' and all its student registrations?"
+    >
+      <i class="bi bi-trash"></i>
+    </button>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="cc-card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Event Overview</span>
+        {% if event_obj.is_published %}
+          <span class="badge bg-success-subtle text-success">Published</span>
+        {% else %}
+          <span class="badge bg-secondary-subtle text-secondary">Draft</span>
+        {% endif %}
+      </div>
+      <div class="card-body p-4">
+        <div class="row g-3 small mb-4">
+          <div class="col-sm-4"><span class="text-muted d-block">Date</span><strong>{{ event_obj.event_date|date:"d M Y" }}</strong></div>
+          <div class="col-sm-4"><span class="text-muted d-block">Time</span><strong>{{ event_obj.event_time|time:"h:i A"|default:"TBA" }}</strong></div>
+          <div class="col-sm-4"><span class="text-muted d-block">Venue</span><strong>{{ event_obj.venue }}</strong></div>
+          <div class="col-sm-4"><span class="text-muted d-block">Organizer</span><strong>{{ event_obj.organizer }}</strong></div>
+          <div class="col-sm-4"><span class="text-muted d-block">Capacity</span><strong>{{ event_obj.max_participants|default:"Unlimited" }}</strong></div>
+          <div class="col-sm-4"><span class="text-muted d-block">Created By</span><strong>{{ event_obj.created_by.display_name|default:"—" }}</strong></div>
+        </div>
+        <h6 class="fw-semibold small text-muted text-uppercase">Description</h6>
+        <div class="bg-light border rounded p-3">{{ event_obj.description|linebreaksbr }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="cc-card mb-4">
+      <div class="card-header">Registration Summary</div>
+      <div class="card-body">
+        <div class="row g-2 text-center">
+          <div class="col-4"><div class="bg-warning-subtle rounded p-2"><div class="h5 fw-bold mb-0">{{ reg_counts.pending }}</div><small class="text-muted">Pending</small></div></div>
+          <div class="col-4"><div class="bg-success-subtle rounded p-2"><div class="h5 fw-bold text-success mb-0">{{ reg_counts.approved }}</div><small class="text-muted">Approved</small></div></div>
+          <div class="col-4"><div class="bg-danger-subtle rounded p-2"><div class="h5 fw-bold text-danger mb-0">{{ reg_counts.rejected }}</div><small class="text-muted">Rejected</small></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cc-card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Recent Applicants</span>
+        <a href="{% url 'staff_event_registrations' event_obj.pk %}" class="small text-decoration-none">Manage all</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for reg in recent_registrations %}
+          <div class="list-group-item px-3 py-2 small d-flex justify-content-between align-items-center">
+            <div>
+              <div class="fw-semibold">{{ reg.student.user.display_name }}</div>
+              <div class="text-muted">{{ reg.student.roll_number }} &middot; {{ reg.student.department }}</div>
+            </div>
+            <span class="badge {{ reg.status_badge_class }}">{{ reg.get_status_display }}</span>
+          </div>
+        {% empty %}
+          <div class="text-center text-muted py-3 small">No student registrations yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

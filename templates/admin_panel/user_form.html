@@ -1,0 +1,227 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">{% if is_edit %}Edit User{% else %}Add New User{% endif %}</h1>
+    <p class="text-muted small mb-0">Create or update accounts for any of the 6 College Connect roles.</p>
+  </div>
+  <a href="{% url 'admin_user_list' %}" class="btn btn-light border">
+    <i class="bi bi-arrow-left me-1"></i> Back to Users
+  </a>
+</div>
+
+<div class="cc-card">
+  <div class="card-body p-4">
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      <h6 class="fw-bold text-primary mb-3"><i class="bi bi-person-vcard me-1"></i> Account Information</h6>
+      <div class="row g-3 mb-4">
+        <div class="col-md-4">
+          <label for="id_role" class="form-label fw-medium small">Role <span class="text-danger">*</span></label>
+          <select id="id_role" name="role" class="form-select {% if errors.role %}is-invalid{% endif %}" required>
+            {% for r_id, r_name in role_choices %}
+              <option value="{{ r_id }}" {% if form_data.role == r_id|stringformat:'s' %}selected{% endif %}>{{ r_id }} - {{ r_name }}</option>
+            {% endfor %}
+          </select>
+          {% if errors.role %}<div class="invalid-feedback">{{ errors.role }}</div>{% endif %}
+        </div>
+
+        <div class="col-md-4">
+          <label for="id_username" class="form-label fw-medium small">Username <span class="text-danger">*</span></label>
+          <input type="text" id="id_username" name="username" value="{{ form_data.username }}" class="form-control {% if errors.username %}is-invalid{% endif %}" required>
+          {% if errors.username %}<div class="invalid-feedback">{{ errors.username }}</div>{% endif %}
+        </div>
+
+        <div class="col-md-4">
+          <label for="id_email" class="form-label fw-medium small">Email Address <span class="text-danger">*</span></label>
+          <input type="email" id="id_email" name="email" value="{{ form_data.email }}" class="form-control {% if errors.email %}is-invalid{% endif %}" required>
+          {% if errors.email %}<div class="invalid-feedback">{{ errors.email }}</div>{% endif %}
+        </div>
+
+        <div class="col-md-4">
+          <label for="id_first_name" class="form-label fw-medium small">First Name <span class="text-danger">*</span></label>
+          <input type="text" id="id_first_name" name="first_name" value="{{ form_data.first_name }}" class="form-control {% if errors.first_name %}is-invalid{% endif %}" required>
+          {% if errors.first_name %}<div class="invalid-feedback">{{ errors.first_name }}</div>{% endif %}
+        </div>
+
+        <div class="col-md-4">
+          <label for="id_last_name" class="form-label fw-medium small">Last Name</label>
+          <input type="text" id="id_last_name" name="last_name" value="{{ form_data.last_name }}" class="form-control">
+        </div>
+
+        <div class="col-md-4">
+          <label for="id_phone" class="form-label fw-medium small">Phone Number</label>
+          <input type="text" id="id_phone" name="phone" value="{{ form_data.phone }}" class="form-control">
+        </div>
+
+        <div class="col-md-6">
+          <label for="id_password" class="form-label fw-medium small">
+            Password {% if not is_edit %}<span class="text-danger">*</span>{% else %}<span class="text-muted">(leave blank to keep current)</span>{% endif %}
+          </label>
+          <input type="password" id="id_password" name="password" class="form-control {% if errors.password %}is-invalid{% endif %}" {% if not is_edit %}required{% endif %}>
+          {% if errors.password %}<div class="invalid-feedback">{{ errors.password }}</div>{% endif %}
+        </div>
+
+        <div class="col-md-6">
+          <label for="id_confirm_password" class="form-label fw-medium small">Confirm Password</label>
+          <input type="password" id="id_confirm_password" name="confirm_password" class="form-control {% if errors.confirm_password %}is-invalid{% endif %}">
+          {% if errors.confirm_password %}<div class="invalid-feedback">{{ errors.confirm_password }}</div>{% endif %}
+        </div>
+
+        <div class="col-md-9">
+          <label for="id_address" class="form-label fw-medium small">Address</label>
+          <input type="text" id="id_address" name="address" value="{{ form_data.address }}" class="form-control">
+        </div>
+
+        <div class="col-md-3 d-flex align-items-end">
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input {% if errors.is_active %}is-invalid{% endif %}" type="checkbox" role="switch" id="id_is_active" name="is_active" {% if form_data.is_active %}checked{% endif %}>
+            <label class="form-check-label fw-medium small" for="id_is_active">Account Active</label>
+            {% if errors.is_active %}<div class="invalid-feedback d-block">{{ errors.is_active }}</div>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Student Profile Section (Role 4) -->
+      <div id="sectionStudent" class="role-section d-none border-top pt-4 mb-4">
+        <h6 class="fw-bold text-success mb-3"><i class="bi bi-backpack me-1"></i> Student Profile Details</h6>
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label class="form-label fw-medium small">Roll Number <span class="text-danger">*</span></label>
+            <input type="text" name="roll_number" value="{{ form_data.roll_number }}" class="form-control {% if errors.roll_number %}is-invalid{% endif %}" placeholder="e.g. CS2026001">
+            {% if errors.roll_number %}<div class="invalid-feedback">{{ errors.roll_number }}</div>{% endif %}
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-medium small">Department <span class="text-danger">*</span></label>
+            <input type="text" name="department" value="{{ form_data.department }}" class="form-control {% if errors.department %}is-invalid{% endif %}" placeholder="e.g. Computer Science">
+            {% if errors.department %}<div class="invalid-feedback">{{ errors.department }}</div>{% endif %}
+          </div>
+          <div class="col-md-2">
+            <label class="form-label fw-medium small">Semester <span class="text-danger">*</span></label>
+            <input type="number" name="semester" min="1" max="12" value="{{ form_data.semester }}" class="form-control {% if errors.semester %}is-invalid{% endif %}">
+            {% if errors.semester %}<div class="invalid-feedback">{{ errors.semester }}</div>{% endif %}
+          </div>
+          <div class="col-md-2">
+            <label class="form-label fw-medium small">Batch</label>
+            <input type="text" name="batch" value="{{ form_data.batch }}" class="form-control" placeholder="2024-2028">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label fw-medium small">Date of Birth</label>
+            <input type="date" name="date_of_birth" value="{{ form_data.date_of_birth }}" class="form-control {% if errors.date_of_birth %}is-invalid{% endif %}">
+            {% if errors.date_of_birth %}<div class="invalid-feedback">{{ errors.date_of_birth }}</div>{% endif %}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-medium small">Guardian Phone</label>
+            <input type="text" name="guardian_phone" value="{{ form_data.guardian_phone }}" class="form-control">
+          </div>
+          <div class="col-md-8">
+            <label class="form-label fw-medium small">Link Parent Account(s)</label>
+            <select name="parent_ids" class="form-select" multiple size="4">
+              {% for parent in all_parents %}
+                <option value="{{ parent.pk }}" {% if parent.pk in form_data.parent_ids %}selected{% endif %}>
+                  {{ parent.display_name }} ({{ parent.email|default:parent.username }})
+                </option>
+              {% endfor %}
+            </select>
+            <div class="form-text">Hold Ctrl (or Cmd) to select multiple parents.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Teacher / Staff Profile Section (Role 5 or 2) -->
+      <div id="sectionEmployee" class="role-section d-none border-top pt-4 mb-4">
+        <h6 class="fw-bold text-info-emphasis mb-3"><i class="bi bi-person-badge me-1"></i> Employee Profile Details</h6>
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label class="form-label fw-medium small">Employee ID <span class="text-danger">*</span></label>
+            <input type="text" name="employee_id" value="{{ form_data.employee_id }}" class="form-control {% if errors.employee_id %}is-invalid{% endif %}" placeholder="e.g. EMP101">
+            {% if errors.employee_id %}<div class="invalid-feedback">{{ errors.employee_id }}</div>{% endif %}
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-medium small">Department <span class="text-danger">*</span></label>
+            <input type="text" name="department" value="{{ form_data.department }}" class="form-control {% if errors.department %}is-invalid{% endif %}" placeholder="e.g. Administration">
+            {% if errors.department %}<div class="invalid-feedback">{{ errors.department }}</div>{% endif %}
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-medium small">Designation</label>
+            <input type="text" name="designation" value="{{ form_data.designation }}" class="form-control" placeholder="e.g. Assistant Professor">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-medium small">Joining Date</label>
+            <input type="date" name="joining_date" value="{{ form_data.joining_date }}" class="form-control {% if errors.joining_date %}is-invalid{% endif %}">
+            {% if errors.joining_date %}<div class="invalid-feedback">{{ errors.joining_date }}</div>{% endif %}
+          </div>
+          <div class="col-md-6" id="teacherQualWrap">
+            <label class="form-label fw-medium small">Qualification (Teachers)</label>
+            <input type="text" name="qualification" value="{{ form_data.qualification }}" class="form-control" placeholder="e.g. M.Tech, Ph.D.">
+          </div>
+        </div>
+      </div>
+
+      <!-- Parent Section (Role 6) -->
+      <div id="sectionParent" class="role-section d-none border-top pt-4 mb-4">
+        <h6 class="fw-bold text-secondary mb-3"><i class="bi bi-people-fill me-1"></i> Link Student(s) to Parent</h6>
+        <select name="student_ids" class="form-select" multiple size="5">
+          {% for st in all_students %}
+            <option value="{{ st.pk }}" {% if st.pk in form_data.student_ids %}selected{% endif %}>
+              {{ st.roll_number }} - {{ st.user.display_name }} ({{ st.department }})
+            </option>
+          {% endfor %}
+        </select>
+        <div class="form-text">Hold Ctrl (or Cmd) to link one or more students to this parent account.</div>
+      </div>
+
+      <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+        <a href="{% url 'admin_user_list' %}" class="btn btn-light border">Cancel</a>
+        <button type="submit" class="btn btn-primary px-4">
+          <i class="bi bi-check-lg me-1"></i> {% if is_edit %}Save Changes{% else %}Create User{% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const roleSelect = document.getElementById("id_role");
+    const studentSec = document.getElementById("sectionStudent");
+    const empSec = document.getElementById("sectionEmployee");
+    const qualWrap = document.getElementById("teacherQualWrap");
+    const parentSec = document.getElementById("sectionParent");
+
+    function toggleInputs(container, enabled) {
+      container.querySelectorAll("input, select, textarea").forEach((el) => {
+        el.disabled = !enabled;
+      });
+    }
+
+    function updateSections() {
+      const role = roleSelect.value;
+      const isStudent = role === "4";
+      const isEmployee = role === "2" || role === "5";
+      const isTeacher = role === "5";
+      const isParent = role === "6";
+
+      studentSec.classList.toggle("d-none", !isStudent);
+      toggleInputs(studentSec, isStudent);
+
+      empSec.classList.toggle("d-none", !isEmployee);
+      toggleInputs(empSec, isEmployee);
+
+      qualWrap.classList.toggle("d-none", !isTeacher);
+
+      parentSec.classList.toggle("d-none", !isParent);
+      toggleInputs(parentSec, isParent);
+    }
+
+    if (roleSelect) {
+      roleSelect.addEventListener("change", updateSections);
+      updateSections();
+    }
+  })();
+</script>
+{% endblock %}

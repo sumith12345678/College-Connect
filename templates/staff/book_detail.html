@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">{{ book_obj.title }}</h1>
+    <p class="text-muted small mb-0">by {{ book_obj.author }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'staff_book_list' %}" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i> Back</a>
+    <a href="{% url 'staff_book_edit' book_obj.pk %}" class="btn btn-primary"><i class="bi bi-pencil me-1"></i> Edit</a>
+    <button
+      type="button"
+      class="btn btn-outline-danger"
+      data-bs-toggle="modal"
+      data-bs-target="#confirmDeleteModal"
+      data-delete-url="{% url 'staff_book_delete' book_obj.pk %}"
+      data-delete-title="Delete Book"
+      data-delete-body="Delete '{{ book_obj.title }}' and all its reviews?"
+    >
+      <i class="bi bi-trash me-1"></i> Delete
+    </button>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="cc-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="badge bg-primary-subtle text-primary">{{ book_obj.category }}</span>
+        {% if book_obj.is_available %}
+          <span class="badge bg-success-subtle text-success">Available</span>
+        {% else %}
+          <span class="badge bg-danger-subtle text-danger">Unavailable</span>
+        {% endif %}
+      </div>
+      <div class="small">
+        <div class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Author</span><strong>{{ book_obj.author }}</strong></div>
+        <div class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">ISBN</span><strong>{{ book_obj.isbn|default:"—" }}</strong></div>
+        <div class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Publisher</span><strong>{{ book_obj.publisher|default:"—" }}</strong></div>
+        <div class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Shelf Location</span><strong>{{ book_obj.shelf_location|default:"—" }}</strong></div>
+        <div class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Copies Available</span><strong>{{ book_obj.available_copies }} / {{ book_obj.total_copies }}</strong></div>
+        <div class="d-flex justify-content-between py-2"><span class="text-muted">Average Rating</span>
+          <strong>
+            {% if book_obj.average_rating %}
+              <i class="bi bi-star-fill text-warning me-1"></i>{{ book_obj.average_rating }}/5 ({{ review_count }})
+            {% else %}
+              No ratings yet
+            {% endif %}
+          </strong>
+        </div>
+      </div>
+      {% if book_obj.description %}
+        <hr>
+        <h6 class="small text-muted text-uppercase fw-semibold">Description</h6>
+        <p class="small mb-0">{{ book_obj.description|linebreaksbr }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="cc-card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-chat-square-quote me-2 text-primary"></i>Student Book Reviews ({{ review_count }})</span>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for rev in page_obj %}
+          <div class="list-group-item p-3">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+              <div>
+                <strong>{{ rev.student.user.display_name }}</strong>
+                <span class="small text-muted ms-1">({{ rev.student.roll_number }})</span>
+              </div>
+              <div class="text-warning small text-nowrap">
+                {% for i in "12345" %}
+                  {% if forloop.counter <= rev.rating %}<i class="bi bi-star-fill"></i>{% else %}<i class="bi bi-star"></i>{% endif %}
+                {% endfor %}
+              </div>
+            </div>
+            <p class="small mb-1">{{ rev.comment }}</p>
+            <small class="text-muted">{{ rev.created_at|date:"d M Y" }}</small>
+          </div>
+        {% empty %}
+          <div class="cc-empty-state">
+            <i class="bi bi-chat-left-text"></i>
+            No student reviews yet for this book.
+          </div>
+        {% endfor %}
+      </div>
+      {% if page_obj.has_other_pages %}
+        <div class="card-footer bg-white d-flex justify-content-end py-2 px-3">
+          <nav>
+            <ul class="pagination pagination-sm mb-0">
+              {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>{% endif %}
+              {% for num in page_obj.paginator.page_range %}<li class="page-item {% if page_obj.number == num %}active{% endif %}"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>{% endfor %}
+              {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>{% endif %}
+            </ul>
+          </nav>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

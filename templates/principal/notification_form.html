@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">Send Notification</h1>
+    <p class="text-muted small mb-0">Publish teacher notifications, campus announcements, or urgent alerts.</p>
+  </div>
+  <a href="{% url 'principal_notification_list' %}" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i> Back</a>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="cc-card">
+      <div class="card-header"><i class="bi bi-megaphone me-2 text-primary"></i>Compose Notification</div>
+      <div class="card-body p-4">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="id_notification_type" class="form-label fw-medium small">Notification Type <span class="text-danger">*</span></label>
+              <select id="id_notification_type" name="notification_type" class="form-select {% if errors.notification_type %}is-invalid{% endif %}">
+                {% for val, label in type_choices %}
+                  <option value="{{ val }}" {% if form_data.notification_type == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              {% if errors.notification_type %}<div class="invalid-feedback">{{ errors.notification_type }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="id_audience" class="form-label fw-medium small">Target Audience <span class="text-danger">*</span></label>
+              <select id="id_audience" name="audience" class="form-select {% if errors.audience %}is-invalid{% endif %}">
+                {% for val, label in audience_choices %}
+                  <option value="{{ val }}" {% if form_data.audience == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              {% if errors.audience %}<div class="invalid-feedback">{{ errors.audience }}</div>{% endif %}
+            </div>
+            <div class="col-12">
+              <label for="id_title" class="form-label fw-medium small">Title <span class="text-danger">*</span></label>
+              <input type="text" id="id_title" name="title" value="{{ form_data.title }}" class="form-control {% if errors.title %}is-invalid{% endif %}" placeholder="Enter notification heading..." required>
+              {% if errors.title %}<div class="invalid-feedback">{{ errors.title }}</div>{% endif %}
+            </div>
+            <div class="col-12">
+              <label for="id_message" class="form-label fw-medium small">Message <span class="text-danger">*</span></label>
+              <textarea id="id_message" name="message" rows="6" class="form-control {% if errors.message %}is-invalid{% endif %}" placeholder="Write the full notification or announcement..." required>{{ form_data.message }}</textarea>
+              {% if errors.message %}<div class="invalid-feedback">{{ errors.message }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="id_is_urgent" name="is_urgent" {% if form_data.is_urgent %}checked{% endif %}>
+                <label class="form-check-label small fw-medium text-danger" for="id_is_urgent">Mark as Urgent Alert</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="id_is_published" name="is_published" {% if form_data.is_published %}checked{% endif %}>
+                <label class="form-check-label small fw-medium" for="id_is_published">Publish Immediately</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-top d-flex justify-content-end gap-2">
+            <a href="{% url 'principal_notification_list' %}" class="btn btn-light border">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4"><i class="bi bi-send me-1"></i> Send Notification</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const typeSel = document.getElementById("id_notification_type");
+    const audSel = document.getElementById("id_audience");
+    const urgentChk = document.getElementById("id_is_urgent");
+    if (!typeSel) return;
+    typeSel.addEventListener("change", function () {
+      if (typeSel.value === "teacher") {
+        audSel.value = "teachers";
+      } else if (typeSel.value === "pta") {
+        audSel.value = "parents";
+      } else if (typeSel.value === "announcement") {
+        audSel.value = "all";
+      } else if (typeSel.value === "urgent") {
+        urgentChk.checked = true;
+      }
+    });
+  })();
+</script>
+{% endblock %}

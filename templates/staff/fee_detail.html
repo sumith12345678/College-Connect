@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">{{ fee_obj.title }}</h1>
+    <p class="text-muted small mb-0">{{ fee_obj.student.roll_number }} &middot; {{ fee_obj.student.user.display_name }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'staff_fee_list' %}" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i> Back</a>
+    <a href="{% url 'staff_fee_edit' fee_obj.pk %}" class="btn btn-primary"><i class="bi bi-pencil me-1"></i> Edit</a>
+    <button
+      type="button"
+      class="btn btn-outline-danger"
+      data-bs-toggle="modal"
+      data-bs-target="#confirmDeleteModal"
+      data-delete-url="{% url 'staff_fee_delete' fee_obj.pk %}"
+      data-delete-title="Delete Fee Record"
+      data-delete-body="Delete fee record '{{ fee_obj.title }}'?"
+    >
+      <i class="bi bi-trash me-1"></i> Delete
+    </button>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="cc-card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Fee Breakdown</span>
+        <span class="badge {{ fee_obj.status_badge_class }}">{{ fee_obj.get_status_display }}</span>
+      </div>
+      <div class="card-body p-4">
+        <div class="row g-3 mb-3">
+          <div class="col-sm-4">
+            <div class="bg-light rounded p-3 text-center">
+              <div class="small text-muted">Total Amount</div>
+              <div class="h5 fw-bold mb-0">₹{{ fee_obj.amount|floatformat:2 }}</div>
+            </div>
+          </div>
+          <div class="col-sm-4">
+            <div class="bg-success-subtle rounded p-3 text-center">
+              <div class="small text-success">Amount Paid</div>
+              <div class="h5 fw-bold text-success mb-0">₹{{ fee_obj.paid_amount|floatformat:2 }}</div>
+            </div>
+          </div>
+          <div class="col-sm-4">
+            <div class="bg-danger-subtle rounded p-3 text-center">
+              <div class="small text-danger">Balance Due</div>
+              <div class="h5 fw-bold text-danger mb-0">₹{{ fee_obj.balance_amount|floatformat:2 }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="row g-3 small mt-2">
+          <div class="col-sm-6"><span class="text-muted d-block">Fee Type</span><strong>{{ fee_obj.get_fee_type_display }}</strong></div>
+          <div class="col-sm-6"><span class="text-muted d-block">Academic Year</span><strong>{{ fee_obj.academic_year }}</strong></div>
+          <div class="col-sm-6"><span class="text-muted d-block">Due Date</span><strong>{{ fee_obj.due_date|date:"d M Y" }}</strong></div>
+          <div class="col-sm-6"><span class="text-muted d-block">Payment Date</span><strong>{{ fee_obj.paid_date|date:"d M Y"|default:"—" }}</strong></div>
+          <div class="col-sm-6"><span class="text-muted d-block">Transaction Reference</span><strong>{{ fee_obj.transaction_ref|default:"—" }}</strong></div>
+          <div class="col-sm-6"><span class="text-muted d-block">Recorded By</span><strong>{{ fee_obj.created_by.display_name|default:"—" }}</strong></div>
+          {% if fee_obj.remarks %}
+            <div class="col-12"><span class="text-muted d-block">Remarks</span><div class="bg-light border rounded p-2 mt-1">{{ fee_obj.remarks }}</div></div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="cc-card mb-4">
+      <div class="card-header">Student Information</div>
+      <div class="card-body small">
+        <div class="fw-bold fs-6 mb-1">{{ fee_obj.student.user.display_name }}</div>
+        <div class="text-muted mb-2">{{ fee_obj.student.roll_number }} &middot; {{ fee_obj.student.department }} (Sem {{ fee_obj.student.semester }})</div>
+        <div><i class="bi bi-envelope me-1 text-muted"></i>{{ fee_obj.student.user.email|default:"—" }}</div>
+        <div><i class="bi bi-telephone me-1 text-muted"></i>{{ fee_obj.student.user.phone|default:"—" }}</div>
+        <a href="{% url 'staff_fee_create' %}?student={{ fee_obj.student.pk }}" class="btn btn-sm btn-outline-primary mt-3">
+          <i class="bi bi-plus-lg me-1"></i> Add Another Fee
+        </a>
+      </div>
+    </div>
+
+    <div class="cc-card">
+      <div class="card-header">Other Fee Records for Student</div>
+      <div class="list-group list-group-flush">
+        {% for f in student_fees %}
+          <a href="{% url 'staff_fee_detail' f.pk %}" class="list-group-item list-group-item-action px-3 py-2 small">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <div class="fw-semibold">{{ f.title }}</div>
+                <div class="text-muted">Due {{ f.due_date|date:"d M Y" }}</div>
+              </div>
+              <div class="text-end">
+                <div class="fw-medium">₹{{ f.amount|floatformat:0 }}</div>
+                <span class="badge {{ f.status_badge_class }}">{{ f.get_status_display }}</span>
+              </div>
+            </div>
+          </a>
+        {% empty %}
+          <div class="text-center text-muted py-3 small">No other fee records for this student.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

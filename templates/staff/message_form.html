@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">Compose Email</h1>
+    <p class="text-muted small mb-0">Send announcements via Gmail SMTP &middot; <span class="badge bg-info-subtle text-info-emphasis">{{ email_backend_notice }}</span></p>
+  </div>
+  <a href="{% url 'staff_message_list' %}" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i> Sent History</a>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="cc-card">
+      <div class="card-header"><i class="bi bi-envelope-at me-2 text-primary"></i>New Email Message</div>
+      <div class="card-body p-4">
+        <form method="post" novalidate>
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label for="id_recipient_group" class="form-label fw-medium small">Recipient Group <span class="text-danger">*</span></label>
+            <select id="id_recipient_group" name="recipient_group" class="form-select {% if errors.recipient_group %}is-invalid{% endif %}">
+              {% for val, label in group_choices %}
+                <option value="{{ val }}" {% if form_data.recipient_group == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            {% if errors.recipient_group %}<div class="invalid-feedback">{{ errors.recipient_group }}</div>{% endif %}
+          </div>
+
+          <div id="customRecipientsWrap" class="mb-3 d-none">
+            <label for="id_recipient_ids" class="form-label fw-medium small">Select Recipients <span class="text-danger">*</span></label>
+            <select id="id_recipient_ids" name="recipient_ids" class="form-select {% if errors.recipient_ids %}is-invalid{% endif %}" multiple size="6">
+              {% for u in selectable_users %}
+                <option value="{{ u.pk }}" {% if u.pk in form_data.recipient_ids %}selected{% endif %}>
+                  [{{ u.get_role_display }}] {{ u.display_name }} &lt;{{ u.email }}&gt;
+                </option>
+              {% endfor %}
+            </select>
+            <div class="form-text">Hold Ctrl (or Cmd) to pick multiple students or teachers.</div>
+            {% if errors.recipient_ids %}<div class="invalid-feedback d-block">{{ errors.recipient_ids }}</div>{% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label for="id_subject" class="form-label fw-medium small">Subject <span class="text-danger">*</span></label>
+            <input type="text" id="id_subject" name="subject" value="{{ form_data.subject }}" class="form-control {% if errors.subject %}is-invalid{% endif %}" placeholder="Enter email subject..." required>
+            {% if errors.subject %}<div class="invalid-feedback">{{ errors.subject }}</div>{% endif %}
+          </div>
+
+          <div class="mb-4">
+            <label for="id_body" class="form-label fw-medium small">Message Body <span class="text-danger">*</span></label>
+            <textarea id="id_body" name="body" rows="8" class="form-control {% if errors.body %}is-invalid{% endif %}" placeholder="Write your email message..." required>{{ form_data.body }}</textarea>
+            {% if errors.body %}<div class="invalid-feedback">{{ errors.body }}</div>{% endif %}
+          </div>
+
+          <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+            <a href="{% url 'staff_message_list' %}" class="btn btn-light border">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="bi bi-send me-1"></i> Send Email
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const groupSel = document.getElementById("id_recipient_group");
+    const customWrap = document.getElementById("customRecipientsWrap");
+    if (!groupSel || !customWrap) return;
+    function sync() {
+      customWrap.classList.toggle("d-none", groupSel.value !== "custom");
+    }
+    groupSel.addEventListener("change", sync);
+    sync();
+  })();
+</script>
+{% endblock %}

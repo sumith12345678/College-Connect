@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">PTA Meetings</h1>
+    <p class="text-muted small mb-0">Schedule parent-teacher association meetings and send notifications to parents.</p>
+  </div>
+  <a href="{% url 'principal_pta_create' %}" class="btn btn-primary">
+    <i class="bi bi-calendar-plus me-1"></i> Schedule PTA Meeting
+  </a>
+</div>
+
+<div class="cc-card mb-3">
+  <div class="card-body">
+    <form method="get" action="{% url 'principal_pta_list' %}" class="row g-2" data-ajax-filter-form>
+      <div class="col-md-10">
+        <div class="input-group">
+          <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+          <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="Search meeting title, venue, or department...">
+        </div>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary flex-grow-1">Search</button>
+        <a href="{% url 'principal_pta_list' %}" class="btn btn-light border"><i class="bi bi-arrow-counterclockwise"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="cc-card" data-ajax-container>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Meeting</th>
+          <th>Date &amp; Time</th>
+          <th>Venue</th>
+          <th>Department</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for pta in page_obj %}
+          <tr>
+            <td>
+              <div class="fw-semibold">{{ pta.title }}</div>
+              <div class="small text-muted">{{ pta.description|truncatechars:65 }}</div>
+            </td>
+            <td class="small text-nowrap">
+              <div class="fw-medium">{{ pta.meeting_date|date:"d M Y" }}</div>
+              <div class="text-muted">{{ pta.meeting_time|time:"h:i A" }}</div>
+            </td>
+            <td class="small">{{ pta.venue }}</td>
+            <td class="small">{{ pta.target_department }}</td>
+            <td class="small">
+              {% if pta.is_published %}
+                <span class="badge bg-success-subtle text-success">Published</span>
+              {% else %}
+                <span class="badge bg-secondary-subtle text-secondary">Draft</span>
+              {% endif %}
+              {% if pta.parents_notified %}
+                <div class="text-success mt-1" style="font-size: 0.75rem;"><i class="bi bi-check2-all"></i> Parents notified</div>
+              {% endif %}
+            </td>
+            <td class="text-end text-nowrap">
+              <form method="post" action="{% url 'principal_pta_notify' pta.pk %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-success" title="Notify Parents">
+                  <i class="bi bi-bell"></i><span class="d-none d-xl-inline ms-1">Notify</span>
+                </button>
+              </form>
+              <a href="{% url 'principal_pta_edit' pta.pk %}" class="btn btn-sm btn-outline-primary ms-1" title="Edit"><i class="bi bi-pencil"></i></a>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-danger ms-1"
+                data-bs-toggle="modal"
+                data-bs-target="#confirmDeleteModal"
+                data-delete-url="{% url 'principal_pta_delete' pta.pk %}"
+                data-delete-title="Delete PTA Meeting"
+                data-delete-body="Delete PTA meeting '{{ pta.title }}'?"
+                title="Delete"
+              >
+                <i class="bi bi-trash"></i>
+              </button>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="cc-empty-state"><i class="bi bi-calendar-check"></i>No PTA meetings scheduled yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj.has_other_pages %}
+    <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3">
+      <div class="small text-muted">Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}</div>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ search|urlencode }}">Previous</a></li>{% else %}<li class="page-item disabled"><span class="page-link">Previous</span></li>{% endif %}
+          {% for num in page_obj.paginator.page_range %}<li class="page-item {% if page_obj.number == num %}active{% endif %}"><a class="page-link" href="?page={{ num }}&q={{ search|urlencode }}">{{ num }}</a></li>{% endfor %}
+          {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ search|urlencode }}">Next</a></li>{% else %}<li class="page-item disabled"><span class="page-link">Next</span></li>{% endif %}
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

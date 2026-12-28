@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">Event Registrations</h1>
+    <p class="text-muted small mb-0">{{ event_obj.title }} &middot; {{ event_obj.event_date|date:"d M Y" }}</p>
+  </div>
+  <a href="{% url 'staff_event_detail' event_obj.pk %}" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i> Back to Event</a>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3">
+    <div class="cc-stat-card py-3">
+      <div><div class="cc-stat-label">Total</div><div class="h4 fw-bold mb-0" id="regCountTotal">{{ counts.total }}</div></div>
+      <div class="cc-stat-icon bg-primary-subtle text-primary"><i class="bi bi-people"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="cc-stat-card py-3">
+      <div><div class="cc-stat-label">Pending</div><div class="h4 fw-bold text-warning mb-0" id="regCountPending">{{ counts.pending }}</div></div>
+      <div class="cc-stat-icon bg-warning-subtle text-dark"><i class="bi bi-hourglass"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="cc-stat-card py-3">
+      <div><div class="cc-stat-label">Approved</div><div class="h4 fw-bold text-success mb-0" id="regCountApproved">{{ counts.approved }}</div></div>
+      <div class="cc-stat-icon bg-success-subtle text-success"><i class="bi bi-check-circle"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="cc-stat-card py-3">
+      <div><div class="cc-stat-label">Rejected</div><div class="h4 fw-bold text-danger mb-0" id="regCountRejected">{{ counts.rejected }}</div></div>
+      <div class="cc-stat-icon bg-danger-subtle text-danger"><i class="bi bi-x-circle"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="cc-card mb-3">
+  <div class="card-body">
+    <form method="get" action="{% url 'staff_event_registrations' event_obj.pk %}" class="row g-2 align-items-end" data-ajax-filter-form>
+      <div class="col-md-7">
+        <div class="input-group">
+          <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+          <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="Search student name, roll number, or department...">
+        </div>
+      </div>
+      <div class="col-md-3">
+        <select name="status" class="form-select">
+          <option value="">All Statuses</option>
+          {% for val, label in status_choices %}
+            <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary flex-grow-1">Filter</button>
+        <a href="{% url 'staff_event_registrations' event_obj.pk %}" class="btn btn-light border"><i class="bi bi-arrow-counterclockwise"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="cc-card" data-ajax-container>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Roll No.</th>
+          <th>Department</th>
+          <th>Applied On</th>
+          <th>Status</th>
+          <th class="text-end">Approve / Reject</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for reg in page_obj %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <span class="cc-avatar">{{ reg.student.user.display_name|slice:":1"|upper }}</span>
+                <div>
+                  <div class="fw-semibold">{{ reg.student.user.display_name }}</div>
+                  <div class="small text-muted">{{ reg.student.user.email|default:"" }}</div>
+                </div>
+              </div>
+            </td>
+            <td class="small fw-medium">{{ reg.student.roll_number }}</td>
+            <td class="small">{{ reg.student.department }} (Sem {{ reg.student.semester }})</td>
+            <td class="small text-muted text-nowrap">{{ reg.applied_at|date:"d M Y, h:i A" }}</td>
+            <td>
+              <span data-reg-badge="{{ reg.pk }}" class="badge {{ reg.status_badge_class }}">{{ reg.get_status_display }}</span>
+            </td>
+            <td class="text-end text-nowrap">
+              <button
+                type="button"
+                class="btn btn-sm btn-success js-reg-action"
+                data-reg-id="{{ reg.pk }}"
+                data-status="approved"
+                data-url="{% url 'staff_registration_status_ajax' event_obj.pk reg.pk %}"
+              >
+                <i class="bi bi-check-lg me-1"></i> Approve
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-danger js-reg-action ms-1"
+                data-reg-id="{{ reg.pk }}"
+                data-status="rejected"
+                data-url="{% url 'staff_registration_status_ajax' event_obj.pk reg.pk %}"
+              >
+                <i class="bi bi-x-lg me-1"></i> Reject
+              </button>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="cc-empty-state"><i class="bi bi-person-lines-fill"></i>No student registrations found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj.has_other_pages %}
+    <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3">
+      <div class="small text-muted">Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}</div>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ search|urlencode }}&status={{ status_filter }}">Previous</a></li>{% else %}<li class="page-item disabled"><span class="page-link">Previous</span></li>{% endif %}
+          {% for num in page_obj.paginator.page_range %}<li class="page-item {% if page_obj.number == num %}active{% endif %}"><a class="page-link" href="?page={{ num }}&q={{ search|urlencode }}&status={{ status_filter }}">{{ num }}</a></li>{% endfor %}
+          {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ search|urlencode }}&status={{ status_filter }}">Next</a></li>{% else %}<li class="page-item disabled"><span class="page-link">Next</span></li>{% endif %}
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
