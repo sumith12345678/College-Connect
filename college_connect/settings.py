@@ -29,10 +29,12 @@ SECRET_KEY = os.getenv(
     'django-insecure-college-connect-dev-key-change-in-production-2026',
 )
 DEBUG = env_bool('DEBUG', True)
-ALLOWED_HOSTS = [
-    h.strip() for h in os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',') if h.strip()
-]
 
+ALLOWED_HOSTS = [
+    '127.0.0.1',
+    'localhost',
+    '192.168.1.31',
+]
 
 # Application definition
 INSTALLED_APPS = [
@@ -42,14 +44,19 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # Stage 2 API dependencies (normal DRF Token authentication)
+    'corsheaders',
+    'rest_framework',
+    'rest_framework.authtoken',
     # Stage 1 web portal app (models, views, URLs, templates)
     'college_admin.apps.CollegeAdminConfig',
-    # Stage 2 placeholder app reserved for Flutter REST APIs (intentionally empty)
+    # Stage 2 mobile REST API app (Student, Teacher, Parent)
     'college_users.apps.CollegeUsersConfig',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -191,3 +198,19 @@ MESSAGE_TAGS = {
     messages_constants.WARNING: 'warning',
     messages_constants.ERROR: 'danger',
 }
+
+# Stage 2: Django REST Framework (normal DRF Token Authentication — no JWT)
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.TokenAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ],
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'PAGE_SIZE': 10,
+    'EXCEPTION_HANDLER': 'college_users.utils.custom_exception_handler',
+}
+
+# CORS settings for Flutter mobile/web testing
+CORS_ALLOW_ALL_ORIGINS = env_bool('CORS_ALLOW_ALL_ORIGINS', DEBUG)
