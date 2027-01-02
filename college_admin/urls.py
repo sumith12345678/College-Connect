@@ -25,6 +25,14 @@ urlpatterns = [
     path('admin-panel/maintenance/', views_admin.maintenance_list_view, name='admin_maintenance_list'),
     path('admin-panel/maintenance/<int:pk>/', views_admin.maintenance_detail_view, name='admin_maintenance_detail'),
     path('admin-panel/maintenance/<int:pk>/status/', views_admin.maintenance_status_ajax, name='admin_maintenance_status_ajax'),
+    path('admin-panel/subjects/', views_admin.subject_list_view, name='admin_subject_list'),
+    path('admin-panel/subjects/add/', views_admin.subject_create_view, name='admin_subject_create'),
+    path('admin-panel/subjects/<int:pk>/edit/', views_admin.subject_edit_view, name='admin_subject_edit'),
+    path('admin-panel/subjects/<int:pk>/delete/', views_admin.subject_delete_view, name='admin_subject_delete'),
+    path('admin-panel/exams/', views_admin.exam_list_view, name='admin_exam_list'),
+    path('admin-panel/exams/add/', views_admin.exam_create_view, name='admin_exam_create'),
+    path('admin-panel/exams/<int:pk>/edit/', views_admin.exam_edit_view, name='admin_exam_edit'),
+    path('admin-panel/exams/<int:pk>/delete/', views_admin.exam_delete_view, name='admin_exam_delete'),
 
     # Principal Portal (Role 3) -> /principal/
     path('principal/', views_principal.dashboard_view, name='principal_dashboard'),

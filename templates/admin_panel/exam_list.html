@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">Exams</h1>
+    <p class="text-muted small mb-0">Manage exam names, dates, and maximum marks used for teacher marks entry.</p>
+  </div>
+  <a href="{% url 'admin_exam_create' %}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-1"></i> Add Exam
+  </a>
+</div>
+
+<div class="cc-card mb-3">
+  <div class="card-body">
+    <form method="get" action="{% url 'admin_exam_list' %}" class="row g-2 align-items-end" data-ajax-filter-form>
+      <div class="col-md-10">
+        <div class="input-group">
+          <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+          <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="Search exam name...">
+        </div>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary flex-grow-1">Search</button>
+        <a href="{% url 'admin_exam_list' %}" class="btn btn-light border" title="Reset"><i class="bi bi-arrow-counterclockwise"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="cc-card" data-ajax-container>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Exam ID</th>
+          <th>Exam Name</th>
+          <th>Date</th>
+          <th>Max Marks</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ex in page_obj %}
+          <tr>
+            <td class="small fw-semibold text-primary">{{ ex.pk }}</td>
+            <td class="fw-semibold">{{ ex.name }}</td>
+            <td class="small">{{ ex.date|date:"d M Y" }}</td>
+            <td class="small"><span class="badge bg-primary-subtle text-primary">{{ ex.maximum_marks }} marks</span></td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'admin_exam_edit' ex.pk %}" class="btn btn-sm btn-outline-primary" title="Edit">
+                <i class="bi bi-pencil"></i><span class="d-none d-xl-inline ms-1">Edit</span>
+              </a>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-danger ms-1"
+                data-bs-toggle="modal"
+                data-bs-target="#confirmDeleteModal"
+                data-delete-url="{% url 'admin_exam_delete' ex.pk %}"
+                data-delete-title="Delete Exam"
+                data-delete-body="Delete exam '{{ ex.name }}' and all marks recorded for it?"
+                title="Delete"
+              >
+                <i class="bi bi-trash"></i>
+              </button>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="5" class="cc-empty-state">
+              <i class="bi bi-clipboard2-check"></i>
+              No exams added yet. Click "Add Exam" to create one.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3">
+      <div class="small text-muted">Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}</div>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ search|urlencode }}">Previous</a></li>{% else %}<li class="page-item disabled"><span class="page-link">Previous</span></li>{% endif %}
+          {% for num in page_obj.paginator.page_range %}<li class="page-item {% if page_obj.number == num %}active{% endif %}"><a class="page-link" href="?page={{ num }}&q={{ search|urlencode }}">{{ num }}</a></li>{% endfor %}
+          {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ search|urlencode }}">Next</a></li>{% else %}<li class="page-item disabled"><span class="page-link">Next</span></li>{% endif %}
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

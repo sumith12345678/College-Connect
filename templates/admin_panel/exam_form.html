@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">{% if is_edit %}Edit Exam{% else %}Add Exam{% endif %}</h1>
+    <p class="text-muted small mb-0">Set the exam name, date, and maximum marks.</p>
+  </div>
+  <a href="{% url 'admin_exam_list' %}" class="btn btn-light border">
+    <i class="bi bi-arrow-left me-1"></i> Back to Exams
+  </a>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="cc-card">
+      <div class="card-header"><i class="bi bi-clipboard2-check me-2 text-primary"></i>Exam Details</div>
+      <div class="card-body p-4">
+        <form method="post" autocomplete="off" novalidate>
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-12">
+              <label for="id_name" class="form-label fw-medium small">Exam Name <span class="text-danger">*</span></label>
+              <input type="text" id="id_name" name="name" value="{{ form_data.name }}" class="form-control {% if errors.name %}is-invalid{% endif %}" placeholder="e.g. Internal Exam 1" required>
+              {% if errors.name %}<div class="invalid-feedback">{{ errors.name }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="id_date" class="form-label fw-medium small">Exam Date <span class="text-danger">*</span></label>
+              <input type="date" id="id_date" name="date" value="{{ form_data.date }}" class="form-control {% if errors.date %}is-invalid{% endif %}" required>
+              {% if errors.date %}<div class="invalid-feedback">{{ errors.date }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="id_maximum_marks" class="form-label fw-medium small">Maximum Marks <span class="text-danger">*</span></label>
+              <input type="number" min="1" id="id_maximum_marks" name="maximum_marks" value="{{ form_data.maximum_marks }}" class="form-control {% if errors.maximum_marks %}is-invalid{% endif %}" required>
+              {% if errors.maximum_marks %}<div class="invalid-feedback">{{ errors.maximum_marks }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-top d-flex justify-content-end gap-2">
+            <a href="{% url 'admin_exam_list' %}" class="btn btn-light border">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="bi bi-check-lg me-1"></i> {% if is_edit %}Save Changes{% else %}Add Exam{% endif %}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

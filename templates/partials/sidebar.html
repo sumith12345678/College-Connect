@@ -18,6 +18,12 @@
       <a class="nav-link {% if 'admin_user' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'admin_user_list' %}">
         <i class="bi bi-people"></i><span>Users</span>
       </a>
+      <a class="nav-link {% if 'admin_subject' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'admin_subject_list' %}">
+        <i class="bi bi-journal-bookmark"></i><span>Subjects</span>
+      </a>
+      <a class="nav-link {% if 'admin_exam' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'admin_exam_list' %}">
+        <i class="bi bi-clipboard2-check"></i><span>Exams</span>
+      </a>
       <a class="nav-link {% if request.resolver_match.url_name == 'admin_role_permissions' %}active{% endif %}" href="{% url 'admin_role_permissions' %}">
         <i class="bi bi-shield-lock"></i><span>Roles &amp; Permissions</span>
       </a>

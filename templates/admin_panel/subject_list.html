@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="cc-page-header">
+  <div>
+    <h1 class="cc-page-title">Subjects &amp; Teacher Assignment</h1>
+    <p class="text-muted small mb-0">Add academic subjects and assign them to teachers.</p>
+  </div>
+  <a href="{% url 'admin_subject_create' %}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-1"></i> Add Subject
+  </a>
+</div>
+
+<div class="cc-card mb-3">
+  <div class="card-body">
+    <form method="get" action="{% url 'admin_subject_list' %}" class="row g-2 align-items-end" data-ajax-filter-form>
+      <div class="col-md-6">
+        <label class="form-label small fw-medium mb-1">Search</label>
+        <div class="input-group">
+          <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+          <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="Subject code, name, or teacher...">
+        </div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-medium mb-1">Assigned Teacher</label>
+        <select name="teacher" class="form-select">
+          <option value="">All Teachers</option>
+          <option value="unassigned" {% if teacher_filter == 'unassigned' %}selected{% endif %}>Unassigned Only</option>
+          {% for t in teachers %}
+            <option value="{{ t.pk }}" {% if teacher_filter == t.pk|stringformat:'s' %}selected{% endif %}>
+              {{ t.user.display_name }} ({{ t.employee_id }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary flex-grow-1">Filter</button>
+        <a href="{% url 'admin_subject_list' %}" class="btn btn-light border" title="Reset"><i class="bi bi-arrow-counterclockwise"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="cc-card" data-ajax-container>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Subject Name</th>
+          <th>Assigned Teacher</th>
+          <th>Department</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sub in page_obj %}
+          <tr>
+            <td class="fw-semibold text-primary">{{ sub.code }}</td>
+            <td class="fw-medium">{{ sub.name }}</td>
+            <td class="small">
+              {% if sub.teacher %}
+                <span class="fw-medium">{{ sub.teacher.user.display_name }}</span>
+                <div class="text-muted">{{ sub.teacher.employee_id }}</div>
+              {% else %}
+                <span class="badge bg-warning-subtle text-dark border border-warning-subtle">Unassigned</span>
+              {% endif %}
+            </td>
+            <td class="small text-muted">{{ sub.teacher.department|default:"—" }}</td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'admin_subject_edit' sub.pk %}" class="btn btn-sm btn-outline-primary" title="Edit / Assign Teacher">
+                <i class="bi bi-pencil"></i><span class="d-none d-xl-inline ms-1">Edit</span>
+              </a>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-danger ms-1"
+                data-bs-toggle="modal"
+                data-bs-target="#confirmDeleteModal"
+                data-delete-url="{% url 'admin_subject_delete' sub.pk %}"
+                data-delete-title="Delete Subject"
+                data-delete-body="Delete subject '{{ sub.code }} - {{ sub.name }}'?"
+                title="Delete"
+              >
+                <i class="bi bi-trash"></i>
+              </button>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="5" class="cc-empty-state">
+              <i class="bi bi-journal-bookmark"></i>
+              No subjects added yet. Click "Add Subject" to create one and assign a teacher.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3">
+      <div class="small text-muted">Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}</div>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ search|urlencode }}&teacher={{ teacher_filter }}">Previous</a></li>{% else %}<li class="page-item disabled"><span class="page-link">Previous</span></li>{% endif %}
+          {% for num in page_obj.paginator.page_range %}<li class="page-item {% if page_obj.number == num %}active{% endif %}"><a class="page-link" href="?page={{ num }}&q={{ search|urlencode }}&teacher={{ teacher_filter }}">{{ num }}</a></li>{% endfor %}
+          {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ search|urlencode }}&teacher={{ teacher_filter }}">Next</a></li>{% else %}<li class="page-item disabled"><span class="page-link">Next</span></li>{% endif %}
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

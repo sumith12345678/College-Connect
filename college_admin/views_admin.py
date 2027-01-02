@@ -43,6 +43,7 @@ from .models import (
     TeacherProfile,
     User,
 )
+from college_users.models import Exam, Subject
 
 
 def _get_user_stats():
@@ -249,8 +250,12 @@ def _save_user_from_post(request, target_user=None):
         e_qs = User.objects.filter(email__iexact=form_data['email'])
         if is_edit:
             e_qs = e_qs.exclude(pk=target_user.pk)
-        if e_qs.exists():
-            errors['email'] = 'This email address is already registered.'
+        existing_email_user = e_qs.first()
+        if existing_email_user is not None:
+            errors['email'] = (
+                f'This email address is already registered to '
+                f'"{existing_email_user.username}" ({existing_email_user.get_role_display()}).'
+            )
 
     if role_val not in valid_role_ids:
         errors['role'] = 'Please select a valid role.'
@@ -801,3 +806,300 @@ def maintenance_status_ajax(request, pk):
         'counts': counts,
         'message': f'Request #{req_obj.pk} marked as {req_obj.get_status_display()}.',
     })
+
+
+# ------------------------------------------------------------------------------
+# Subject Management (assign subjects to teachers — no forms.py)
+# ------------------------------------------------------------------------------
+
+@role_required(User.ROLE_ADMIN)
+def subject_list_view(request):
+    search = clean_str(request.GET, 'q')
+    teacher_filter = clean_str(request.GET, 'teacher')
+
+    qs = Subject.objects.select_related('teacher__user').all()
+    if teacher_filter == 'unassigned':
+        qs = qs.filter(teacher__isnull=True)
+    elif teacher_filter.isdigit():
+        qs = qs.filter(teacher_id=int(teacher_filter))
+
+    if search:
+        qs = qs.filter(
+            Q(name__icontains=search)
+            | Q(code__icontains=search)
+            | Q(teacher__user__first_name__icontains=search)
+            | Q(teacher__user__last_name__icontains=search)
+            | Q(teacher__employee_id__icontains=search)
+        )
+
+    teachers = TeacherProfile.objects.select_related('user').order_by('user__first_name', 'employee_id')
+    page_obj = paginate_queryset(request, qs)
+    return render(
+        request,
+        'admin_panel/subject_list.html',
+        {
+            'page_title': 'Subjects & Teacher Assignment',
+            'page_obj': page_obj,
+            'search': search,
+            'teacher_filter': teacher_filter,
+            'teachers': teachers,
+        },
+    )
+
+
+def _save_subject_from_post(request, subject_obj=None):
+    post = request.POST
+    errors = {}
+    form_data = {
+        'name': clean_str(post, 'name'),
+        'code': clean_str(post, 'code').upper(),
+        'teacher': clean_str(post, 'teacher'),
+    }
+
+    if not form_data['name']:
+        errors['name'] = 'Subject name is required.'
+    if not form_data['code']:
+        errors['code'] = 'Subject code is required.'
+    else:
+        code_qs = Subject.objects.filter(code__iexact=form_data['code'])
+        if subject_obj:
+            code_qs = code_qs.exclude(pk=subject_obj.pk)
+        if code_qs.exists():
+            errors['code'] = 'A subject with this code already exists.'
+
+    teacher = None
+    if form_data['teacher']:
+        if not form_data['teacher'].isdigit():
+            errors['teacher'] = 'Select a valid teacher.'
+        else:
+            teacher = TeacherProfile.objects.filter(pk=int(form_data['teacher'])).first()
+            if teacher is None:
+                errors['teacher'] = 'Selected teacher was not found.'
+
+    if errors:
+        return None, form_data, errors
+
+    obj = subject_obj if subject_obj else Subject()
+    obj.name = form_data['name']
+    obj.code = form_data['code']
+    obj.teacher = teacher
+    obj.save()
+    return obj, form_data, {}
+
+
+@role_required(User.ROLE_ADMIN)
+def subject_create_view(request):
+    form_data = {'name': '', 'code': '', 'teacher': ''}
+    errors = {}
+
+    if request.method == 'POST':
+        subject_obj, form_data, errors = _save_subject_from_post(request)
+        if subject_obj:
+            assigned_label = subject_obj.teacher.user.display_name if subject_obj.teacher else 'Unassigned'
+            log_activity(
+                request,
+                action='Subject Created',
+                module='Subjects',
+                description=f'Created subject "{subject_obj.code} - {subject_obj.name}" (Teacher: {assigned_label}).',
+            )
+            messages.success(request, f'Subject "{subject_obj.code} - {subject_obj.name}" added successfully.')
+            return redirect('admin_subject_list')
+
+    teachers = TeacherProfile.objects.select_related('user').order_by('user__first_name', 'employee_id')
+    return render(
+        request,
+        'admin_panel/subject_form.html',
+        {
+            'page_title': 'Add Subject',
+            'is_edit': False,
+            'form_data': form_data,
+            'errors': errors,
+            'teachers': teachers,
+        },
+    )
+
+
+@role_required(User.ROLE_ADMIN)
+def subject_edit_view(request, pk):
+    subject_obj = get_object_or_404(Subject.objects.select_related('teacher__user'), pk=pk)
+    form_data = {
+        'name': subject_obj.name,
+        'code': subject_obj.code,
+        'teacher': str(subject_obj.teacher_id) if subject_obj.teacher_id else '',
+    }
+    errors = {}
+
+    if request.method == 'POST':
+        updated, form_data, errors = _save_subject_from_post(request, subject_obj=subject_obj)
+        if updated:
+            assigned_label = updated.teacher.user.display_name if updated.teacher else 'Unassigned'
+            log_activity(
+                request,
+                action='Subject Updated',
+                module='Subjects',
+                description=f'Updated subject "{updated.code} - {updated.name}" (Teacher: {assigned_label}).',
+            )
+            messages.success(request, f'Subject "{updated.code} - {updated.name}" updated successfully.')
+            return redirect('admin_subject_list')
+
+    teachers = TeacherProfile.objects.select_related('user').order_by('user__first_name', 'employee_id')
+    return render(
+        request,
+        'admin_panel/subject_form.html',
+        {
+            'page_title': f'Edit Subject: {subject_obj.code}',
+            'is_edit': True,
+            'subject_obj': subject_obj,
+            'form_data': form_data,
+            'errors': errors,
+            'teachers': teachers,
+        },
+    )
+
+
+@role_required(User.ROLE_ADMIN)
+@require_POST
+def subject_delete_view(request, pk):
+    subject_obj = get_object_or_404(Subject, pk=pk)
+    label = f'{subject_obj.code} - {subject_obj.name}'
+    subject_obj.delete()
+    log_activity(
+        request,
+        action='Subject Deleted',
+        module='Subjects',
+        description=f'Deleted subject "{label}".',
+    )
+    messages.success(request, f'Subject "{label}" has been deleted.')
+    return redirect('admin_subject_list')
+
+
+# ------------------------------------------------------------------------------
+# Exam Management (for teacher marks entry — no forms.py)
+# ------------------------------------------------------------------------------
+
+@role_required(User.ROLE_ADMIN)
+def exam_list_view(request):
+    search = clean_str(request.GET, 'q')
+    qs = Exam.objects.all()
+    if search:
+        qs = qs.filter(name__icontains=search)
+
+    page_obj = paginate_queryset(request, qs)
+    return render(
+        request,
+        'admin_panel/exam_list.html',
+        {
+            'page_title': 'Exams',
+            'page_obj': page_obj,
+            'search': search,
+        },
+    )
+
+
+def _save_exam_from_post(request, exam_obj=None):
+    post = request.POST
+    errors = {}
+    form_data = {
+        'name': clean_str(post, 'name'),
+        'date': clean_str(post, 'date'),
+        'maximum_marks': clean_str(post, 'maximum_marks', '100'),
+    }
+
+    if not form_data['name']:
+        errors['name'] = 'Exam name is required.'
+    exam_date = parse_date(form_data['date'])
+    if not exam_date:
+        errors['date'] = 'Enter a valid exam date.'
+    max_marks = parse_positive_int(form_data['maximum_marks'], min_val=1)
+    if max_marks is None:
+        errors['maximum_marks'] = 'Maximum marks must be a positive integer.'
+
+    if errors:
+        return None, form_data, errors
+
+    obj = exam_obj if exam_obj else Exam()
+    obj.name = form_data['name']
+    obj.date = exam_date
+    obj.maximum_marks = max_marks
+    obj.save()
+    return obj, form_data, {}
+
+
+@role_required(User.ROLE_ADMIN)
+def exam_create_view(request):
+    form_data = {'name': '', 'date': '', 'maximum_marks': '100'}
+    errors = {}
+
+    if request.method == 'POST':
+        exam_obj, form_data, errors = _save_exam_from_post(request)
+        if exam_obj:
+            log_activity(
+                request,
+                action='Exam Created',
+                module='Exams',
+                description=f'Created exam "{exam_obj.name}" ({exam_obj.date}, max {exam_obj.maximum_marks}).',
+            )
+            messages.success(request, f'Exam "{exam_obj.name}" added successfully.')
+            return redirect('admin_exam_list')
+
+    return render(
+        request,
+        'admin_panel/exam_form.html',
+        {
+            'page_title': 'Add Exam',
+            'is_edit': False,
+            'form_data': form_data,
+            'errors': errors,
+        },
+    )
+
+
+@role_required(User.ROLE_ADMIN)
+def exam_edit_view(request, pk):
+    exam_obj = get_object_or_404(Exam, pk=pk)
+    form_data = {
+        'name': exam_obj.name,
+        'date': exam_obj.date.isoformat(),
+        'maximum_marks': str(exam_obj.maximum_marks),
+    }
+    errors = {}
+
+    if request.method == 'POST':
+        updated, form_data, errors = _save_exam_from_post(request, exam_obj=exam_obj)
+        if updated:
+            log_activity(
+                request,
+                action='Exam Updated',
+                module='Exams',
+                description=f'Updated exam "{updated.name}".',
+            )
+            messages.success(request, f'Exam "{updated.name}" updated successfully.')
+            return redirect('admin_exam_list')
+
+    return render(
+        request,
+        'admin_panel/exam_form.html',
+        {
+            'page_title': f'Edit Exam: {exam_obj.name}',
+            'is_edit': True,
+            'exam_obj': exam_obj,
+            'form_data': form_data,
+            'errors': errors,
+        },
+    )
+
+
+@role_required(User.ROLE_ADMIN)
+@require_POST
+def exam_delete_view(request, pk):
+    exam_obj = get_object_or_404(Exam, pk=pk)
+    name = exam_obj.name
+    exam_obj.delete()
+    log_activity(
+        request,
+        action='Exam Deleted',
+        module='Exams',
+        description=f'Deleted exam "{name}".',
+    )
+    messages.success(request, f'Exam "{name}" has been deleted.')
+    return redirect('admin_exam_list')
